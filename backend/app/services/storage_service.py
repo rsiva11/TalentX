@@ -64,8 +64,8 @@ def _validate_content(content: bytes, extension: str) -> None:
                 names = set(archive.namelist())
                 if not {"[Content_Types].xml", "word/document.xml"} <= names:
                     raise BadRequestException("Invalid DOCX structure")
-                if archive.testzip() is not None:
-                    raise BadRequestException("Corrupt DOCX file")
+                if len(archive.infolist()) > 1000 or sum(item.file_size for item in archive.infolist()) > 50 * 1024 * 1024:
+                    raise BadRequestException("DOCX archive exceeds inspection limits")
         except (zipfile.BadZipFile, OSError):
             raise BadRequestException("Invalid DOCX file") from None
 
@@ -114,11 +114,7 @@ class StorageService:
         file_id = await self._bucket.upload_from_stream(
             clean_name, io.BytesIO(content), metadata=metadata,
         )
-        return StoredDocument(
-            id=str(file_id), tenant_id=str(self._tenant_id), owner_id=str(owner_id),
-            filename=clean_name, content_type=content_type, size_bytes=len(content),
-            sha256=digest, uploaded_at=datetime.now(timezone.utc),
-        )
+        return await self.get_info(file_id)
 
     async def _get_file(self, document_id: str | ObjectId) -> dict:
         doc = await self._files.find_one({
