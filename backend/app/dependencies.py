@@ -1,5 +1,8 @@
 from typing import Annotated
 
+from bson import ObjectId
+from app.repositories.base_repository import BaseRepository
+
 from fastapi import Depends
 from pymongo.asynchronous.database import AsyncDatabase
 from redis.asyncio import Redis
@@ -74,3 +77,13 @@ SystemControllerDependency = Annotated[
     SystemController,
     Depends(get_system_controller),
 ]
+
+
+# Repository construction for future domain dependencies.
+# Tenant IDs must come from verified authorization context, never request input.
+
+
+def build_tenant_repository(
+    database: AsyncDatabase, collection_name: str, tenant_id: ObjectId,
+) -> BaseRepository:
+    return BaseRepository(database, collection_name, tenant_id=tenant_id)
