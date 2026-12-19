@@ -1,13 +1,9 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from app.schemas.common_schema import BaseResponse
 
 
-class SystemInfoResponse(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True
-    )
-
+class SystemInfoResponse(BaseResponse):
     application: str
     version: str
     api_version: str
