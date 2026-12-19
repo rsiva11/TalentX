@@ -1,0 +1,49 @@
+
+# Python environments
+.venv*
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Git
+.git/
+.gitignore
+
+# Development tools
+.vscode/
+.idea/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Runtime files
+logs/
+uploads/
+storage/
+backups/
+*.log
+
+# Local model cache
+.cache/
+models_cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,112 @@
+
+name: talentx
+
+services:
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - talentx_network
+
+  api:
+    profiles: ["application"]
+
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      INFERENCE_BASE_URL: http://inference:8001
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - talentx_network
+
+  worker:
+    profiles: ["application"]
+
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      INFERENCE_BASE_URL: http://inference:8001
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - talentx_network
+
+  inference:
+    profiles: ["application"]
+
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.inference
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379/0
+
+    volumes:
+      - model_cache:/home/talentx/.cache/huggingface
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - talentx_network
+
+networks:
+  talentx_network:
+    driver: bridge
+
+volumes:
+  redis_data:
+    name: talentx-redis-data
+    external: true
+
+  model_cache:
+    name: talentx-model-cache

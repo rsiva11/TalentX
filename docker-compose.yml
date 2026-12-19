@@ -1,0 +1,8 @@
+
+name: talentx
+
+include:
+  - path:
+      - backend/docker-compose.yml
+      - backend/docker-compose.dev.yml
+    project_directory: backend
