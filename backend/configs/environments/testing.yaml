@@ -1,0 +1,70 @@
+
+# TalentX automated testing environment
+
+app_env: testing
+debug: false
+log_level: WARNING
+
+app_host: "127.0.0.1"
+app_port: 8000
+
+mongodb_database: talentx_test
+mongodb_max_pool_size: 10
+mongodb_min_pool_size: 0
+mongodb_timeout_ms: 5000
+
+redis_max_connections: 10
+redis_cache_ttl: 60
+redis_key_prefix: talentx:test
+
+celery_task_timeout: 60
+celery_result_expires: 60
+
+access_token_expire_minutes: 5
+refresh_token_expire_days: 1
+
+cors_origins:
+  - http://localhost:5173
+
+inference_device: cpu
+inference_timeout_seconds: 30
+inference_max_retries: 0
+inference_max_concurrency: 1
+inference_cache_enabled: false
+inference_cache_ttl: 60
+inference_fallback_enabled: false
+
+agent_max_iterations: 5
+agent_timeout_seconds: 60
+agent_max_handoffs: 3
+agent_max_concurrency: 1
+agent_checkpoint_enabled: false
+
+guardrails_enabled: true
+pii_protection_enabled: true
+prompt_injection_protection_enabled: true
+bias_audit_enabled: true
+human_approval_required: true
+audit_logging_enabled: true
+
+mcp_enabled: false
+mcp_email_enabled: false
+mcp_tool_timeout_seconds: 10
+mcp_max_tool_calls: 3
+
+vector_index_name: talentx_test_vector_index
+rag_chunk_size: 500
+rag_chunk_overlap: 100
+rag_top_k: 3
+
+upload_directory: uploads/testing
+max_upload_size_mb: 5
+
+rate_limit_enabled: false
+rate_limit_requests: 100
+rate_limit_window_seconds: 60
+
+langsmith_tracing: false
+langsmith_project: TalentX-Testing
+otel_enabled: false
+prometheus_enabled: false

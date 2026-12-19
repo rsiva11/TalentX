@@ -1,0 +1,54 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Secret files
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account.json
+
+# Python environments
+.venv*
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Development tools
+.vscode/
+.idea/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Runtime files
+logs/
+uploads/
+storage/
+backups/
+*.log
+
+# Model cache
+.cache/
+models_cache/
+
+# Operating system
+.DS_Store
+Thumbs.db
