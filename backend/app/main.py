@@ -11,6 +11,8 @@ from app.core.database import check_database_health
 from app.core.exception_handlers import register_exception_handlers
 from app.database.redis import redis_manager
 from app.lifespan import lifespan
+from app.middleware.request_id_middleware import RequestIDMiddleware
+from app.middleware.security_headers_middleware import SecurityHeadersMiddleware
 
 
 settings = get_settings()
@@ -56,6 +58,10 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(application)
+
+    # The outer middleware supplies request correlation to all responses.
+    application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(RequestIDMiddleware)
 
     # CORS configuration
 
