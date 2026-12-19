@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import check_database_health
+from app.core.exception_handlers import register_exception_handlers
 from app.database.redis import redis_manager
 from app.lifespan import lifespan
 
@@ -39,7 +40,7 @@ def create_app() -> FastAPI:
             "TalentX - AI-powered multi-agent "
             "recruitment and talent intelligence platform."
         ),
-        debug=settings.debug,
+        debug=False,
         lifespan=lifespan,
         docs_url=(
             "/docs" if settings.is_development else None
@@ -53,6 +54,8 @@ def create_app() -> FastAPI:
             else None
         ),
     )
+
+    register_exception_handlers(application)
 
     # CORS configuration
 
