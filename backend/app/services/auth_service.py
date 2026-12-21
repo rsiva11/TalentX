@@ -49,7 +49,7 @@ class AuthService:
         user = await self.users.by_email(normalized)
         if not user or not verify_password(password, user.get("password_hash", "")) or user.get("is_active") is not True:
             raise UnauthorizedException("Invalid email or password")
-        access, refresh, expires_in = await self.refresh_sessions.create(user["_id"])
+        access, refresh, expires_in = await self.refresh_sessions.create(user["_id"], user.get("password_version", 0))
         return AccessTokenResponse(
             access_token=access, refresh_token=refresh, expires_in=expires_in,
             refresh_expires_in=settings.refresh_token_expire_days * 86400,
@@ -62,6 +62,7 @@ class AuthService:
             raise UnauthorizedException("Account unavailable")
         access, next_refresh, expires_in = await self.refresh_sessions.rotate(
             refresh_token, active_user_id=user_id,
+            password_version=user.get("password_version", 0),
         )
         return AccessTokenResponse(
             access_token=access, refresh_token=next_refresh, expires_in=expires_in,

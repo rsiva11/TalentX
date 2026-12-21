@@ -85,7 +85,7 @@ class PasswordResetService:
             updated = await self.users.update_one(
                 {"_id": record["user_id"], "is_active": True},
                 {"$set": {"password_hash": hashed, "password_changed_at": now,
-                          "updated_at": now}}, session=session,
+                          "updated_at": now}, "$inc": {"password_version": 1}}, session=session,
             )
             if updated.modified_count != 1:
                 raise BadRequestException("Account is unavailable")

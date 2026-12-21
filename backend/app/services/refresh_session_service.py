@@ -14,7 +14,7 @@ from redis.asyncio import Redis
 from app.core.config import get_settings
 from app.core.exceptions import UnauthorizedException
 from app.security.jwt_manager import (
-    decode_refresh_token, issue_access_token, issue_refresh_token,
+    decode_refresh_token, decode_refresh_password_version, issue_access_token, issue_refresh_token,
 )
 
 # Compare and rotate atomically to prevent simultaneous refresh requests
@@ -59,9 +59,9 @@ class RefreshSessionService:
             jti.encode("ascii"), hashlib.sha256,
         ).hexdigest()
 
-    async def create(self, user_id: ObjectId) -> tuple[str, str, int]:
+    async def create(self, user_id: ObjectId, password_version: int = 0) -> tuple[str, str, int]:
         sid = uuid4().hex
-        refresh, jti, ttl = issue_refresh_token(user_id, sid)
+        refresh, jti, ttl = issue_refresh_token(user_id, sid, password_version)
         # Collisions are cryptographically negligible; NX prevents overwrites.
         ok = await self.redis.set(
             self._key(sid),
@@ -73,11 +73,11 @@ class RefreshSessionService:
         access, access_ttl = issue_access_token(user_id)
         return access, refresh, access_ttl
 
-    async def rotate(self, token: str, *, active_user_id: ObjectId) -> tuple[str, str, int]:
+    async def rotate(self, token: str, *, active_user_id: ObjectId, password_version: int = 0) -> tuple[str, str, int]:
         user_id, sid, old_jti = decode_refresh_token(token)
-        if user_id != active_user_id:
-            raise UnauthorizedException("Invalid refresh token")
-        refresh, next_jti, ttl = issue_refresh_token(user_id, sid)
+        if user_id != active_user_id or decode_refresh_password_version(token) != password_version:
+            raise UnauthorizedException("Refresh token revoked after password change")
+        refresh, next_jti, ttl = issue_refresh_token(user_id, sid, password_version)
         result = await self.redis.eval(
             _ROTATE, 1, self._key(sid), str(user_id),
             self._digest(old_jti), self._digest(next_jti), ttl,

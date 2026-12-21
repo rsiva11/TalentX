@@ -15,7 +15,7 @@ REFRESH_AUDIENCE = "talentx-refresh"
 
 
 def _encode(user_id: ObjectId, *, audience: str, kind: str, ttl: int,
-            sid: str | None = None) -> tuple[str, str]:
+            sid: str | None = None, password_version: int | None = None) -> tuple[str, str]:
     if not isinstance(user_id, ObjectId):
         raise ValueError("User id must be an ObjectId")
     settings = get_settings()
@@ -28,6 +28,8 @@ def _encode(user_id: ObjectId, *, audience: str, kind: str, ttl: int,
     }
     if sid is not None:
         payload["sid"] = sid
+    if password_version is not None:
+        payload["pwdv"] = password_version
     return jwt.encode(
         payload, settings.jwt_secret_key.get_secret_value(),
         algorithm=settings.jwt_algorithm,
@@ -40,12 +42,12 @@ def issue_access_token(user_id: ObjectId) -> tuple[str, int]:
     return token, ttl
 
 
-def issue_refresh_token(user_id: ObjectId, sid: str) -> tuple[str, str, int]:
+def issue_refresh_token(user_id: ObjectId, sid: str, password_version: int = 0) -> tuple[str, str, int]:
     if not isinstance(sid, str) or len(sid) != 32:
         raise ValueError("Invalid refresh session id")
     ttl = get_settings().refresh_token_expire_days * 86400
     token, jti = _encode(user_id, audience=REFRESH_AUDIENCE, kind="refresh",
-                         ttl=ttl, sid=sid)
+                         ttl=ttl, sid=sid, password_version=password_version)
     return token, jti, ttl
 
 
@@ -80,3 +82,12 @@ def decode_refresh_token(token: str) -> tuple[ObjectId, str, str]:
     if not isinstance(sid, str) or len(sid) != 32:
         raise UnauthorizedException("Invalid refresh session")
     return ObjectId(payload["sub"]), sid, payload["jti"]
+
+
+def decode_refresh_password_version(token: str) -> int:
+    """Read a validated refresh JWT password version."""
+    payload = _decode(token, audience=REFRESH_AUDIENCE, kind="refresh")
+    version = payload.get("pwdv", 0)
+    if not isinstance(version, int) or isinstance(version, bool) or version < 0:
+        raise UnauthorizedException("Invalid refresh password version")
+    return version
