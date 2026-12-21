@@ -11,7 +11,8 @@ from app.core.exceptions import RateLimitException, UnauthorizedException
 from app.repositories.membership_repository import MembershipRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, MembershipInfo
-from app.security.jwt_manager import decode_access_token, issue_access_token
+from app.security.jwt_manager import decode_access_token, decode_refresh_token
+from app.services.refresh_session_service import RefreshSessionService
 from app.security.password_manager import verify_password
 from app.security.rbac import OrganizationRole, PlatformRole
 
@@ -27,6 +28,7 @@ class AuthService:
         self.users = UserRepository(database)
         self.memberships = MembershipRepository(database)
         self.redis = redis
+        self.refresh_sessions = RefreshSessionService(redis)
 
     async def login(self, email: str, password: str) -> AccessTokenResponse:
         settings = get_settings()
@@ -45,8 +47,27 @@ class AuthService:
         user = await self.users.by_email(normalized)
         if not user or not verify_password(password, user.get("password_hash", "")) or user.get("is_active") is not True:
             raise UnauthorizedException("Invalid email or password")
-        token, expires_in = issue_access_token(user["_id"])
-        return AccessTokenResponse(access_token=token, expires_in=expires_in)
+        access, refresh, expires_in = await self.refresh_sessions.create(user["_id"])
+        return AccessTokenResponse(
+            access_token=access, refresh_token=refresh, expires_in=expires_in,
+            refresh_expires_in=settings.refresh_token_expire_days * 86400,
+        )
+
+    async def refresh(self, refresh_token: str) -> AccessTokenResponse:
+        user_id, _, _ = decode_refresh_token(refresh_token)
+        user = await self.users.by_id(user_id)
+        if user is None or user.get("is_active") is not True:
+            raise UnauthorizedException("Account unavailable")
+        access, next_refresh, expires_in = await self.refresh_sessions.rotate(
+            refresh_token, active_user_id=user_id,
+        )
+        return AccessTokenResponse(
+            access_token=access, refresh_token=next_refresh, expires_in=expires_in,
+            refresh_expires_in=get_settings().refresh_token_expire_days * 86400,
+        )
+
+    async def logout(self, refresh_token: str) -> None:
+        await self.refresh_sessions.revoke(refresh_token)
 
     async def current_user(self, access_token: str) -> CurrentUserResponse:
         user_id = decode_access_token(access_token)

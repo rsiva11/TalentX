@@ -1,4 +1,4 @@
-"""Short-lived, signed access tokens. No refresh-token issuance yet."""
+"""Strictly separated, signed access and refresh JWTs."""
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -10,47 +10,73 @@ from app.core.config import get_settings
 from app.core.exceptions import UnauthorizedException
 
 ISSUER = "talentx"
-AUDIENCE = "talentx-api"
+ACCESS_AUDIENCE = "talentx-api"
+REFRESH_AUDIENCE = "talentx-refresh"
 
 
-def issue_access_token(user_id: ObjectId) -> tuple[str, int]:
+def _encode(user_id: ObjectId, *, audience: str, kind: str, ttl: int,
+            sid: str | None = None) -> tuple[str, str]:
     if not isinstance(user_id, ObjectId):
         raise ValueError("User id must be an ObjectId")
     settings = get_settings()
     now = datetime.now(timezone.utc)
-    ttl = settings.access_token_expire_minutes * 60
-    token = jwt.encode(
-        {
-            "sub": str(user_id),
-            "iss": ISSUER,
-            "aud": AUDIENCE,
-            "iat": now,
-            "nbf": now,
-            "exp": now + timedelta(seconds=ttl),
-            "jti": uuid4().hex,
-            "typ": "access",
-        },
-        settings.jwt_secret_key.get_secret_value(),
+    jti = uuid4().hex
+    payload = {
+        "sub": str(user_id), "iss": ISSUER, "aud": audience,
+        "iat": now, "nbf": now, "exp": now + timedelta(seconds=ttl),
+        "jti": jti, "typ": kind,
+    }
+    if sid is not None:
+        payload["sid"] = sid
+    return jwt.encode(
+        payload, settings.jwt_secret_key.get_secret_value(),
         algorithm=settings.jwt_algorithm,
-    )
+    ), jti
+
+
+def issue_access_token(user_id: ObjectId) -> tuple[str, int]:
+    ttl = get_settings().access_token_expire_minutes * 60
+    token, _ = _encode(user_id, audience=ACCESS_AUDIENCE, kind="access", ttl=ttl)
     return token, ttl
 
 
-def decode_access_token(token: str) -> ObjectId:
+def issue_refresh_token(user_id: ObjectId, sid: str) -> tuple[str, str, int]:
+    if not isinstance(sid, str) or len(sid) != 32:
+        raise ValueError("Invalid refresh session id")
+    ttl = get_settings().refresh_token_expire_days * 86400
+    token, jti = _encode(user_id, audience=REFRESH_AUDIENCE, kind="refresh",
+                         ttl=ttl, sid=sid)
+    return token, jti, ttl
+
+
+def _decode(token: str, *, audience: str, kind: str) -> dict:
     settings = get_settings()
     try:
         payload = jwt.decode(
-            token,
-            settings.jwt_secret_key.get_secret_value(),
-            algorithms=[settings.jwt_algorithm],
-            audience=AUDIENCE,
+            token, settings.jwt_secret_key.get_secret_value(),
+            algorithms=[settings.jwt_algorithm], audience=audience,
             issuer=ISSUER,
             options={"require": ["sub", "exp", "iat", "nbf", "jti", "iss", "aud", "typ"]},
             leeway=5,
         )
-        subject = payload["sub"]
-        if payload.get("typ") != "access" or not isinstance(subject, str) or not ObjectId.is_valid(subject):
-            raise UnauthorizedException("Invalid access token")
-        return ObjectId(subject)
+        if payload.get("typ") != kind or not isinstance(payload.get("sub"), str):
+            raise UnauthorizedException("Invalid token type")
+        if not ObjectId.is_valid(payload["sub"]):
+            raise UnauthorizedException("Invalid token subject")
+        if not isinstance(payload.get("jti"), str) or len(payload["jti"]) != 32:
+            raise UnauthorizedException("Invalid token ID")
+        return payload
     except (InvalidTokenError, TypeError, KeyError, ValueError):
-        raise UnauthorizedException("Invalid or expired access token") from None
+        raise UnauthorizedException("Invalid or expired token") from None
+
+
+def decode_access_token(token: str) -> ObjectId:
+    return ObjectId(_decode(token, audience=ACCESS_AUDIENCE, kind="access")["sub"])
+
+
+def decode_refresh_token(token: str) -> tuple[ObjectId, str, str]:
+    payload = _decode(token, audience=REFRESH_AUDIENCE, kind="refresh")
+    sid = payload.get("sid")
+    if not isinstance(sid, str) or len(sid) != 32:
+        raise UnauthorizedException("Invalid refresh session")
+    return ObjectId(payload["sub"]), sid, payload["jti"]

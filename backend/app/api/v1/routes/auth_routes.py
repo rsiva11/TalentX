@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.controllers.auth_controller import AuthController
 from app.core.exceptions import UnauthorizedException
 from app.dependencies import MongoDBDependency, RedisDependency
-from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, LoginRequest
+from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, LoginRequest, RefreshTokenRequest, LogoutResponse
 from app.schemas.response import SuccessResponse
 from app.services.auth_service import AuthService
 
@@ -25,6 +25,16 @@ AuthControllerDependency = Annotated[AuthController, Depends(get_auth_controller
 @router.post("/login", response_model=SuccessResponse[AccessTokenResponse])
 async def login(request: LoginRequest, controller: AuthControllerDependency):
     return await controller.login(request)
+
+
+@router.post("/refresh", response_model=SuccessResponse[AccessTokenResponse])
+async def refresh(request: RefreshTokenRequest, controller: AuthControllerDependency):
+    return await controller.refresh(request)
+
+
+@router.post("/logout", response_model=SuccessResponse[LogoutResponse])
+async def logout(request: RefreshTokenRequest, controller: AuthControllerDependency):
+    return await controller.logout(request)
 
 
 @router.get("/me", response_model=SuccessResponse[CurrentUserResponse])

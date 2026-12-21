@@ -1,8 +1,7 @@
-"""Strict authentication contracts."""
+"""Strict authentication and bearer token contracts."""
 from typing import Literal
 
 from pydantic import EmailStr, Field
-
 from app.schemas.common_schema import BaseRequest, BaseResponse, ObjectIdString
 
 
@@ -11,10 +10,20 @@ class LoginRequest(BaseRequest):
     password: str = Field(min_length=1, max_length=1024)
 
 
+class RefreshTokenRequest(BaseRequest):
+    refresh_token: str = Field(min_length=32, max_length=4096)
+
+
 class AccessTokenResponse(BaseResponse):
     access_token: str
+    refresh_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in: int = Field(gt=0)
+    refresh_expires_in: int = Field(gt=0)
+
+
+class LogoutResponse(BaseResponse):
+    logged_out: Literal[True] = True
 
 
 class MembershipInfo(BaseResponse):
