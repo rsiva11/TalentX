@@ -17,6 +17,7 @@ from app.services.password_reset_service import PasswordResetService
 from app.security.password_manager import verify_password
 from app.security.rbac import OrganizationRole, PlatformRole, account_can_hold_organization_role
 from app.database.collections import CollectionName
+from app.repositories.audit_repository import AuditRepository, AuditEvent
 
 _RATE_LIMIT_SCRIPT = """
 local count = redis.call('INCR', KEYS[1])
@@ -32,6 +33,7 @@ class AuthService:
         self.redis = redis
         self.refresh_sessions = RefreshSessionService(redis)
         self.password_resets = PasswordResetService(database, redis)
+        self.audit = AuditRepository(database)
 
     async def login(self, email: str, password: str) -> AccessTokenResponse:
         settings = get_settings()
@@ -46,11 +48,14 @@ class AuthService:
             _RATE_LIMIT_SCRIPT, 1, key, settings.account_lockout_minutes * 60,
         ))
         if attempts > settings.max_login_attempts:
+            await self.audit.record(AuditEvent.LOGIN_RATE_LIMITED, subject_digest=digest)
             raise RateLimitException("Too many login attempts; retry later")
         user = await self.users.by_email(normalized)
         if not user or not verify_password(password, user.get("password_hash", "")) or user.get("is_active") is not True:
+            await self.audit.record(AuditEvent.LOGIN_FAILED, subject_digest=digest)
             raise UnauthorizedException("Invalid email or password")
         access, refresh, expires_in = await self.refresh_sessions.create(user["_id"], user.get("password_version", 0))
+        await self.audit.record(AuditEvent.LOGIN_SUCCEEDED, actor_id=user["_id"])
         return AccessTokenResponse(
             access_token=access, refresh_token=refresh, expires_in=expires_in,
             refresh_expires_in=settings.refresh_token_expire_days * 86400,
@@ -65,19 +70,31 @@ class AuthService:
             refresh_token, active_user_id=user_id,
             password_version=user.get("password_version", 0),
         )
+        await self.audit.record(AuditEvent.TOKEN_REFRESHED, actor_id=user_id)
         return AccessTokenResponse(
             access_token=access, refresh_token=next_refresh, expires_in=expires_in,
             refresh_expires_in=get_settings().refresh_token_expire_days * 86400,
         )
 
     async def logout(self, refresh_token: str) -> None:
+        user_id, _, _ = decode_refresh_token(refresh_token)
         await self.refresh_sessions.revoke(refresh_token)
+        await self.audit.record(AuditEvent.SESSION_REVOKED, actor_id=user_id)
 
     async def request_password_reset(self, email: str) -> None:
         await self.password_resets.request(email)
+        await self.audit.record(
+            AuditEvent.PASSWORD_RESET_REQUESTED,
+            subject_digest=hmac.new(
+                get_settings().jwt_secret_key.get_secret_value().encode("utf-8"),
+                email.strip().lower().encode("utf-8"), hashlib.sha256,
+            ).hexdigest(),
+        )
 
     async def reset_password(self, token: str, password: str) -> None:
-        await self.password_resets.confirm(token, password)
+        user_id = await self.password_resets.confirm(token, password)
+        await self.refresh_sessions.revoke_all(user_id)
+        await self.audit.record(AuditEvent.PASSWORD_RESET_COMPLETED, actor_id=user_id)
 
     async def current_user(self, access_token: str) -> CurrentUserResponse:
         user_id = decode_access_token(access_token)

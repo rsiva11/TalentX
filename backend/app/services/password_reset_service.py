@@ -68,7 +68,7 @@ class PasswordResetService:
             )
             raise
 
-    async def confirm(self, token: str, password: str) -> None:
+    async def confirm(self, token: str, password: str):
         token_digest = self._digest(token)
         hashed = hash_password(password)
         now = datetime.now(timezone.utc)
@@ -95,5 +95,6 @@ class PasswordResetService:
                 {"$set": {"status": "revoked", "updated_at": now}},
                 session=session,
             )
+            return record["user_id"]
         async with self.db.client.start_session() as session:
-            await session.with_transaction(apply)
+            return await session.with_transaction(apply)
