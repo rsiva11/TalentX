@@ -13,6 +13,7 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, MembershipInfo
 from app.security.jwt_manager import decode_access_token, decode_refresh_token
 from app.services.refresh_session_service import RefreshSessionService
+from app.services.password_reset_service import PasswordResetService
 from app.security.password_manager import verify_password
 from app.security.rbac import OrganizationRole, PlatformRole
 
@@ -29,6 +30,7 @@ class AuthService:
         self.memberships = MembershipRepository(database)
         self.redis = redis
         self.refresh_sessions = RefreshSessionService(redis)
+        self.password_resets = PasswordResetService(database, redis)
 
     async def login(self, email: str, password: str) -> AccessTokenResponse:
         settings = get_settings()
@@ -68,6 +70,12 @@ class AuthService:
 
     async def logout(self, refresh_token: str) -> None:
         await self.refresh_sessions.revoke(refresh_token)
+
+    async def request_password_reset(self, email: str) -> None:
+        await self.password_resets.request(email)
+
+    async def reset_password(self, token: str, password: str) -> None:
+        await self.password_resets.confirm(token, password)
 
     async def current_user(self, access_token: str) -> CurrentUserResponse:
         user_id = decode_access_token(access_token)

@@ -26,6 +26,7 @@ class CollectionName(StrEnum):
     NOTIFICATIONS = "notifications"
     WORKFLOWS = "workflows"
     SESSIONS = "sessions"
+    PASSWORD_RESETS = "password_resets"
     INVITATIONS = "invitations"
     CONSENTS = "consents"
     OUTBOX = "outbox"

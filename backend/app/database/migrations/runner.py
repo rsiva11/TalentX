@@ -63,6 +63,19 @@ async def supporter_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def password_reset_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.PASSWORD_RESETS.value].create_index(
+        "token_digest", unique=True, name="uq_password_reset_digest",
+    )
+    await database[CollectionName.PASSWORD_RESETS.value].create_index(
+        [("user_id", ASCENDING), ("status", ASCENDING)],
+        name="ix_user_password_reset_status",
+    )
+    await database[CollectionName.PASSWORD_RESETS.value].create_index(
+        "expires_at", expireAfterSeconds=0, name="ttl_password_reset_expiry",
+    )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
@@ -70,6 +83,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0004_hr_invitation_indexes", invitation_indexes),
     ("0005_organization_application_indexes", organization_application_indexes),
     ("0006_supporter_indexes", supporter_indexes),
+    ("0007_password_reset_indexes", password_reset_indexes),
 )
 
 

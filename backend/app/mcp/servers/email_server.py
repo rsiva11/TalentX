@@ -103,5 +103,21 @@ async def send_supporter_invitation(email: str, token: str, expires_hours: int) 
     )
 
 
+@mcp.tool()
+async def send_password_reset(email: str, token: str, expires_minutes: int) -> str:
+    """Deliver an expiring single-use reset link; no credentials are emailed."""
+    if len(token) < 32 or expires_minutes != 30:
+        raise ValueError("Invalid password reset request")
+    from urllib.parse import quote
+    link = "http://localhost:5173/reset-password?token=" + quote(token, safe="")
+    return await _send_email(
+        email, "TalentX - Reset your password",
+        "A password reset was requested for your TalentX account.\n\n"
+        f"Reset your password using this link: {link}\n\n"
+        f"The link expires in {expires_minutes} minutes.\n"
+        "If you did not request a reset, you can ignore this email.\n",
+    )
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

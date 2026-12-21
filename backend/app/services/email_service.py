@@ -73,3 +73,10 @@ async def send_supporter_invitation(email: str, token: str, *, expires_hours: in
         "send_supporter_invitation",
         {"email": email, "token": token, "expires_hours": expires_hours},
     )
+
+
+async def send_password_reset(email: str, token: str, *, expires_minutes: int) -> None:
+    await _send_with_mcp(
+        "send_password_reset", {"email": email, "token": token,
+                                "expires_minutes": expires_minutes},
+    )

@@ -9,6 +9,7 @@ from app.core.exceptions import UnauthorizedException
 from app.dependencies import MongoDBDependency, RedisDependency
 from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, LoginRequest, RefreshTokenRequest, LogoutResponse
 from app.schemas.response import SuccessResponse
+from app.schemas.password_reset_schema import (ForgotPasswordRequest, ResetPasswordRequest, ForgotPasswordResponse, ResetPasswordResponse)
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -35,6 +36,16 @@ async def refresh(request: RefreshTokenRequest, controller: AuthControllerDepend
 @router.post("/logout", response_model=SuccessResponse[LogoutResponse])
 async def logout(request: RefreshTokenRequest, controller: AuthControllerDependency):
     return await controller.logout(request)
+
+
+@router.post("/forgot-password", response_model=SuccessResponse[ForgotPasswordResponse])
+async def forgot_password(request: ForgotPasswordRequest, controller: AuthControllerDependency):
+    return await controller.forgot_password(request)
+
+
+@router.post("/reset-password", response_model=SuccessResponse[ResetPasswordResponse])
+async def reset_password(request: ResetPasswordRequest, controller: AuthControllerDependency):
+    return await controller.reset_password(request)
 
 
 @router.get("/me", response_model=SuccessResponse[CurrentUserResponse])
