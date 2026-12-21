@@ -56,7 +56,7 @@ class InvitationRepository:
         return result.modified_count == 1
 
     async def replace_for_resend(
-        self, invitation_id: ObjectId, tenant_id: ObjectId, *,
+        self, invitation_id: ObjectId, tenant_id: ObjectId,
     ) -> dict | None:
         now = datetime.now(timezone.utc)
         # The original document is retained for audit history; new token is
