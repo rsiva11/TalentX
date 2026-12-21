@@ -14,8 +14,16 @@ async def baseline(database: AsyncDatabase) -> None:
     await initialize_indexes(database)
 
 
+async def identity_indexes(database: AsyncDatabase) -> None:
+    """Ensure unique normalized login emails even after the baseline was applied."""
+    await database[CollectionName.USERS.value].create_index(
+        "email", unique=True, name="uq_users_email",
+    )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
+    ("0002_identity_indexes", identity_indexes),
 )
 
 
