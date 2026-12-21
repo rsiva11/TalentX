@@ -64,17 +64,17 @@ async def send_hr_invitation(email: str, token: str, organization_name: str, exp
 async def send_company_admin_invitation(
     email: str, token: str, organization_name: str, expires_hours: int,
 ) -> str:
-    """Email one-time setup link; never email a password."""
+    """Email a one-time password-setup link; never email passwords."""
     if len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid admin setup invitation")
     from urllib.parse import quote
-    # Local development portal; environment-specific frontend configuration follows.
+    # Development URL; frontend route must be implemented separately.
     link = "http://localhost:5173/organization/setup-password?token=" + quote(token, safe="")
     return await _send_email(
         email, "TalentX - Organization approved, set up your admin account",
-        f"{organization_name} has been approved on TalentX.\\n\\n"
-        f"Set up your admin password using this one-time link:\\n{link}\\n\\n"
-        f"The link expires in {expires_hours} hours. If you did not apply, ignore this email.\\n",
+        f"{organization_name} has been approved on TalentX.\n\n"
+        f"Set up your admin password using this one-time link:\n{link}\n\n"
+        f"The link expires in {expires_hours} hours. If you did not apply, ignore this email.\n",
     )
 
 
@@ -83,8 +83,8 @@ async def send_organization_rejection(email: str, organization_name: str, reason
     """Notify an applicant about a denied organization application."""
     return await _send_email(
         email, "TalentX - Organization application update",
-        f"Your application for {organization_name} was not approved.\\n"
-        f"Reason: {reason}\\nContact TalentX support if you need assistance.\\n",
+        f"Your application for {organization_name} was not approved.\n"
+        f"Reason: {reason}\nContact TalentX support if you need assistance.\n",
     )
 
 
