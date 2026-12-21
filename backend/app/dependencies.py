@@ -1,7 +1,9 @@
 from typing import Annotated
 
 from bson import ObjectId
-from app.repositories.base_repository import BaseRepository
+from app.repositories.tenant_repository import TenantRepository
+from app.security.tenant_context import TenantContext, resolve_tenant_context
+from app.security.rbac import Permission
 
 from fastapi import Depends
 from pymongo.asynchronous.database import AsyncDatabase
@@ -79,11 +81,28 @@ SystemControllerDependency = Annotated[
 ]
 
 
-# Repository construction for future domain dependencies.
-# Tenant IDs must come from verified authorization context, never request input.
+# A tenant ID received in a URL is a selector, not permission. A signed token
+# and active membership are checked before any tenant repository is constructed.
+
+
+async def get_verified_tenant_repository(
+    database: AsyncDatabase,
+    *,
+    access_token: str,
+    tenant_id: ObjectId,
+    collection_name: str,
+    permission: Permission,
+) -> TenantRepository:
+    context = await resolve_tenant_context(
+        database, access_token, tenant_id, permission=permission,
+    )
+    return TenantRepository(database, collection_name, context=context)
 
 
 def build_tenant_repository(
-    database: AsyncDatabase, collection_name: str, tenant_id: ObjectId,
-) -> BaseRepository:
-    return BaseRepository(database, collection_name, tenant_id=tenant_id)
+    database: AsyncDatabase,
+    collection_name: str,
+    context: TenantContext,
+) -> TenantRepository:
+    """For service code that already resolved the authenticated tenant context."""
+    return TenantRepository(database, collection_name, context=context)

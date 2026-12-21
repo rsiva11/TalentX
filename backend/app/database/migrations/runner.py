@@ -76,6 +76,23 @@ async def password_reset_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def tenant_resource_indexes(database: AsyncDatabase) -> None:
+    """Index tenant-first query paths without rewriting existing documents."""
+    for collection in (
+        CollectionName.JOBS, CollectionName.APPLICATIONS,
+        CollectionName.RESUMES, CollectionName.RESUME_VERSIONS,
+        CollectionName.INTERVIEWS, CollectionName.ASSESSMENTS,
+        CollectionName.QUESTIONS, CollectionName.EVALUATIONS,
+        CollectionName.CONVERSATIONS, CollectionName.MESSAGES,
+        CollectionName.WORKFLOWS, CollectionName.KNOWLEDGE,
+        CollectionName.ATS, CollectionName.HIRING,
+    ):
+        await database[collection.value].create_index(
+            [("tenant_id", ASCENDING), ("created_at", ASCENDING)],
+            name="ix_tenant_created_at",
+        )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
@@ -84,6 +101,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0005_organization_application_indexes", organization_application_indexes),
     ("0006_supporter_indexes", supporter_indexes),
     ("0007_password_reset_indexes", password_reset_indexes),
+    ("0008_tenant_resource_indexes", tenant_resource_indexes),
 )
 
 
