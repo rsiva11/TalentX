@@ -42,11 +42,22 @@ async def invitation_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def organization_application_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.ORGANIZATIONS.value].create_index(
+        "admin_email", unique=True, name="uq_organization_admin_email",
+    )
+    await database[CollectionName.ORGANIZATIONS.value].create_index(
+        [("status", ASCENDING), ("created_at", ASCENDING)],
+        name="ix_organization_review_queue",
+    )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
     ("0003_membership_indexes", membership_indexes),
     ("0004_hr_invitation_indexes", invitation_indexes),
+    ("0005_organization_application_indexes", organization_application_indexes),
 )
 
 

@@ -47,3 +47,22 @@ async def send_hr_invitation(
         {"email": email, "token": token,
          "organization_name": organization_name, "expires_hours": expires_hours},
     )
+
+
+async def send_company_admin_invitation(
+    email: str, token: str, *, organization_name: str, expires_hours: int,
+) -> None:
+    await _send_with_mcp(
+        "send_company_admin_invitation",
+        {"email": email, "token": token, "organization_name": organization_name,
+         "expires_hours": expires_hours},
+    )
+
+
+async def send_organization_rejection(
+    email: str, *, organization_name: str, reason: str,
+) -> None:
+    await _send_with_mcp(
+        "send_organization_rejection",
+        {"email": email, "organization_name": organization_name, "reason": reason},
+    )
