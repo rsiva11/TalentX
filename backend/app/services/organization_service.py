@@ -116,6 +116,22 @@ class OrganizationService:
             organization_id=str(organization_id), status="approved", notification_sent=True,
         )
 
+    async def resend_admin_invitation(
+        self, access_token: str, organization_id: ObjectId,
+    ) -> OrganizationReviewResponse:
+        await require_platform_permission_for_user(
+            self.db, access_token, Permission.ORGANIZATIONS_REVIEW,
+        )
+        organization = await self.organizations.find_one({
+            "_id": organization_id, "status": "approved",
+        }, projection={"_id": 1})
+        if organization is None:
+            raise ConflictException("Only approved organizations can receive setup invitations")
+        result = await self.approve(access_token, organization_id)
+        if not result.notification_sent:
+            raise ConflictException("Organization Admin is already active")
+        return result
+
     async def reject(self, access_token: str, organization_id: ObjectId, reason: str) -> OrganizationReviewResponse:
         admin_id = await require_platform_permission_for_user(self.db, access_token, Permission.ORGANIZATIONS_REVIEW)
         now = datetime.now(timezone.utc)

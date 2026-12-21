@@ -64,3 +64,16 @@ async def reject(
         authorization(credentials), identifier(organization_id), body.reason,
     )
     return success_response(item, "Organization rejected")
+
+
+@router.post("/{organization_id}/resend-admin-invitation",
+             response_model=SuccessResponse[OrganizationReviewResponse])
+async def resend_admin_invitation(
+    organization_id: str,
+    db: MongoDBDependency,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    item = await OrganizationService(db).resend_admin_invitation(
+        authorization(credentials), identifier(organization_id),
+    )
+    return success_response(item, "Company Admin setup invitation resent")

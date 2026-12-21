@@ -57,7 +57,6 @@ class InvitationRepository:
 
     async def replace_for_resend(
         self, invitation_id: ObjectId, tenant_id: ObjectId, *,
-        digest: str, expires_at: datetime, actor_id: ObjectId,
     ) -> dict | None:
         now = datetime.now(timezone.utc)
         # The original document is retained for audit history; new token is

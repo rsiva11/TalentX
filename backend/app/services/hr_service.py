@@ -120,8 +120,7 @@ class HRService:
         raw = secrets.token_urlsafe(32)
         expires_at = datetime.now(timezone.utc) + timedelta(hours=INVITATION_HOURS)
         old = await self.invites.replace_for_resend(
-            invitation_id, tenant_id, digest=hashlib.sha256(raw.encode()).hexdigest(),
-            expires_at=expires_at, actor_id=context.user_id,
+            invitation_id, tenant_id,
         )
         if old is None:
             raise ConflictException("Invitation state changed; try again")
