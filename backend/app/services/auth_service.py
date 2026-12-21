@@ -54,7 +54,7 @@ class AuthService:
         if user is None or user.get("is_active") is not True:
             raise UnauthorizedException("Account unavailable")
         platform_role = user.get("platform_role")
-        if platform_role is not None and platform_role != PlatformRole.PLATFORM_ADMIN.value:
+        if platform_role is not None and platform_role not in {PlatformRole.PLATFORM_ADMIN.value, PlatformRole.SUPPORTER.value}:
             raise UnauthorizedException("Account role is invalid")
         records = await self.memberships.active_memberships(user_id)
         memberships: list[MembershipInfo] = []

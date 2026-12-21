@@ -6,6 +6,7 @@ from app.core.exceptions import ForbiddenException
 
 class PlatformRole(StrEnum):
     PLATFORM_ADMIN = "platform_admin"
+    SUPPORTER = "platform_supporter"
 
 
 class OrganizationRole(StrEnum):

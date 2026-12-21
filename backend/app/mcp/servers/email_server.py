@@ -88,5 +88,20 @@ async def send_organization_rejection(email: str, organization_name: str, reason
     )
 
 
+@mcp.tool()
+async def send_supporter_invitation(email: str, token: str, expires_hours: int) -> str:
+    """Deliver an expiring platform supporter setup token."""
+    if len(token) < 32 or expires_hours != 48:
+        raise ValueError("Invalid invitation")
+    from urllib.parse import quote
+    link = "http://localhost:5173/support/setup-password?token=" + quote(token, safe="")
+    return await _send_email(
+        email, "TalentX - Supporter account invitation",
+        "You have been invited by TalentX Admin to handle candidate support queries.\n"
+        f"Set your password using this one-time link: {link}\n"
+        f"Expires in {expires_hours} hours. Ignore if unexpected.\n",
+    )
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

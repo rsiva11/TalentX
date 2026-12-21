@@ -52,12 +52,24 @@ async def organization_application_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def supporter_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.SUPPORT_QUERIES.value].create_index(
+        [("candidate_id", ASCENDING), ("created_at", ASCENDING)],
+        name="ix_candidate_support_tickets",
+    )
+    await database[CollectionName.SUPPORT_QUERIES.value].create_index(
+        [("status", ASCENDING), ("created_at", ASCENDING)],
+        name="ix_support_ticket_queue",
+    )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
     ("0003_membership_indexes", membership_indexes),
     ("0004_hr_invitation_indexes", invitation_indexes),
     ("0005_organization_application_indexes", organization_application_indexes),
+    ("0006_supporter_indexes", supporter_indexes),
 )
 
 

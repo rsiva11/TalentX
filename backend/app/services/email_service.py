@@ -66,3 +66,10 @@ async def send_organization_rejection(
         "send_organization_rejection",
         {"email": email, "organization_name": organization_name, "reason": reason},
     )
+
+
+async def send_supporter_invitation(email: str, token: str, *, expires_hours: int) -> None:
+    await _send_with_mcp(
+        "send_supporter_invitation",
+        {"email": email, "token": token, "expires_hours": expires_hours},
+    )
