@@ -1,4 +1,4 @@
-"""Tenant-bound, one-time HR invitation records."""
+"""Tenant-bound, hashed, one-time invitation persistence."""
 from datetime import datetime, timezone
 
 from bson import ObjectId
@@ -25,13 +25,15 @@ class InvitationRepository:
 
     async def find_pending(self, token_hash: str, *, session=None) -> dict | None:
         return await self.collection.find_one({
-            "token_hash": token_hash, "status": "pending",
+            "token_hash": token_hash, "role": "recruiter",
+            "status": "pending",
             "expires_at": {"$gt": datetime.now(timezone.utc)},
         }, session=session)
 
     async def mark_accepted(self, token_hash: str, user_id: ObjectId, *, session) -> bool:
         result = await self.collection.find_one_and_update({
-            "token_hash": token_hash, "status": "pending",
+            "token_hash": token_hash, "role": "recruiter",
+            "status": "pending",
             "expires_at": {"$gt": datetime.now(timezone.utc)},
         }, {"$set": {
             "status": "accepted", "accepted_by": user_id,
@@ -39,8 +41,30 @@ class InvitationRepository:
         }}, return_document=ReturnDocument.AFTER, session=session)
         return result is not None
 
-    async def revoke(self, invite_id: ObjectId) -> None:
-        await self.collection.update_one(
-            {"_id": invite_id, "status": "pending"},
-            {"$set": {"status": "revoked", "updated_at": datetime.now(timezone.utc)}},
-        )
+    async def list_hr(self, tenant_id: ObjectId) -> list[dict]:
+        return await self.collection.find({
+            "tenant_id": tenant_id, "role": "recruiter",
+        }).sort("created_at", -1).to_list(length=100)
+
+    async def revoke(self, invite_id: ObjectId, tenant_id: ObjectId | None = None) -> bool:
+        match: dict = {"_id": invite_id, "status": "pending", "role": "recruiter"}
+        if tenant_id is not None:
+            match["tenant_id"] = tenant_id
+        result = await self.collection.update_one(match, {
+            "$set": {"status": "revoked", "updated_at": datetime.now(timezone.utc)},
+        })
+        return result.modified_count == 1
+
+    async def replace_for_resend(
+        self, invitation_id: ObjectId, tenant_id: ObjectId, *,
+        digest: str, expires_at: datetime, actor_id: ObjectId,
+    ) -> dict | None:
+        now = datetime.now(timezone.utc)
+        # The original document is retained for audit history; new token is
+        # stored in a new record, so previously emailed tokens stay invalid.
+        from pymongo import ReturnDocument
+        return await self.collection.find_one_and_update({
+            "_id": invitation_id, "tenant_id": tenant_id, "role": "recruiter",
+            "status": "pending",
+        }, {"$set": {"status": "revoked", "updated_at": now}},
+            return_document=ReturnDocument.BEFORE)

@@ -7,10 +7,10 @@ from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException
+from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
 from app.database.collections import CollectionName
 from app.repositories.invitation_repository import InvitationRepository
-from app.schemas.hr_schema import HRActivationResponse, HRInviteResponse
+from app.schemas.hr_schema import HRActivationResponse, HRInviteResponse, HRInvitationInfo, HRInvitationActionResponse
 from app.security.password_manager import hash_password
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
@@ -57,9 +57,88 @@ class HRService:
                 expires_hours=INVITATION_HOURS,
             )
         except BaseException:
-            await self.invites.revoke(invite_id)
+            await self.invites.revoke(invite_id, tenant_id)
             raise
         return HRInviteResponse()
+
+    async def _admin(self, token: str, tenant_id: ObjectId):
+        context = await resolve_tenant_context(
+            self.db, token, tenant_id, permission=Permission.MEMBERS_MANAGE,
+        )
+        if context.role != OrganizationRole.ORGANIZATION_ADMIN:
+            raise ForbiddenException("Organization Admin role required")
+        return context
+
+    async def list_invitations(self, *, token: str, tenant_id: ObjectId) -> list[HRInvitationInfo]:
+        await self._admin(token, tenant_id)
+        now = datetime.now(timezone.utc)
+        result = []
+        for invitation in await self.invites.list_hr(tenant_id):
+            expires = invitation["expires_at"]
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=timezone.utc)
+            status = invitation["status"]
+            if status == "pending" and expires <= now:
+                status = "expired"
+            result.append(HRInvitationInfo(
+                invitation_id=str(invitation["_id"]), email=invitation["email"],
+                status=status, created_at=invitation["created_at"], expires_at=expires,
+            ))
+        return result
+
+    async def revoke_invitation(
+        self, *, token: str, tenant_id: ObjectId, invitation_id: ObjectId,
+    ) -> HRInvitationActionResponse:
+        await self._admin(token, tenant_id)
+        revoked = await self.invites.revoke(invitation_id, tenant_id)
+        if not revoked:
+            raise ConflictException("Pending HR invitation not found")
+        return HRInvitationActionResponse(invitation_id=str(invitation_id), status="revoked")
+
+    async def resend_invitation(
+        self, *, token: str, tenant_id: ObjectId, invitation_id: ObjectId,
+    ) -> HRInvitationActionResponse:
+        context = await self._admin(token, tenant_id)
+        invitation = await self.db[CollectionName.INVITATIONS.value].find_one({
+            "_id": invitation_id, "tenant_id": tenant_id, "role": "recruiter",
+        })
+        if invitation is None:
+            raise NotFoundException("HR invitation not found")
+        if invitation["status"] == "accepted":
+            raise ConflictException("Invitation already accepted")
+        if await self.db[CollectionName.USERS.value].find_one({"email": invitation["email"]}):
+            raise ConflictException("An account with this email already exists")
+        # Only pending invitations, including expired pending invitations,
+        # may be resent. Explicitly revoked invitations cannot be restored.
+        if invitation["status"] != "pending":
+            raise ConflictException("Invitation has been revoked")
+        org = await self.db[CollectionName.ORGANIZATIONS.value].find_one({
+            "_id": tenant_id, "status": "approved",
+        })
+        if org is None:
+            raise ForbiddenException("Organization approval is required")
+        raw = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=INVITATION_HOURS)
+        old = await self.invites.replace_for_resend(
+            invitation_id, tenant_id, digest=hashlib.sha256(raw.encode()).hexdigest(),
+            expires_at=expires_at, actor_id=context.user_id,
+        )
+        if old is None:
+            raise ConflictException("Invitation state changed; try again")
+        created = await self.invites.create(
+            tenant_id=tenant_id, email=old["email"],
+            token_hash=hashlib.sha256(raw.encode()).hexdigest(),
+            inviter_id=context.user_id, expires_at=expires_at,
+        )
+        try:
+            await send_hr_invitation(
+                old["email"], raw, organization_name=org["name"],
+                expires_hours=INVITATION_HOURS,
+            )
+        except BaseException:
+            await self.invites.revoke(created, tenant_id)
+            raise
+        return HRInvitationActionResponse(invitation_id=str(created), status="invited")
 
     async def activate(self, *, token: str, full_name: str, password: str) -> HRActivationResponse:
         digest = hashlib.sha256(token.encode()).hexdigest()

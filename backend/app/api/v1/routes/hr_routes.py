@@ -2,13 +2,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from bson import ObjectId
+from app.core.exceptions import BadRequestException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.hr_controller import HRController
 from app.core.exceptions import UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.hr_schema import (
-    HRAcceptInviteRequest, HRActivationResponse, HRInviteRequest, HRInviteResponse,
+    HRAcceptInviteRequest, HRActivationResponse, HRInviteRequest, HRInviteResponse, HRInvitationInfo, HRInvitationActionResponse,
 )
 from app.schemas.response import SuccessResponse
 from app.services.hr_service import HRService
@@ -42,3 +44,62 @@ async def invite_hr(
 @router.post("/hr/activate", response_model=SuccessResponse[HRActivationResponse])
 async def activate_hr(body: HRAcceptInviteRequest, controller: HRControllerDependency):
     return await controller.activate(body)
+
+
+def _oid(raw: str) -> ObjectId:
+    if not ObjectId.is_valid(raw):
+        raise BadRequestException("Invalid identifier")
+    return ObjectId(raw)
+
+
+def _bearer(credentials: HTTPAuthorizationCredentials | None) -> str:
+    if credentials is None:
+        raise UnauthorizedException()
+    return credentials.credentials
+
+
+@router.get(
+    "/organizations/{tenant_id}/hr/invitations",
+    response_model=SuccessResponse[list[HRInvitationInfo]],
+)
+async def list_hr_invitations(
+    tenant_id: str, db: MongoDBDependency,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    from app.utils.responses import success_response
+    result = await HRService(db).list_invitations(
+        token=_bearer(credentials), tenant_id=_oid(tenant_id),
+    )
+    return success_response(result, "Organization HR invitations retrieved")
+
+
+@router.post(
+    "/organizations/{tenant_id}/hr/invitations/{invitation_id}/revoke",
+    response_model=SuccessResponse[HRInvitationActionResponse],
+)
+async def revoke_hr_invitation(
+    tenant_id: str, invitation_id: str, db: MongoDBDependency,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    from app.utils.responses import success_response
+    result = await HRService(db).revoke_invitation(
+        token=_bearer(credentials), tenant_id=_oid(tenant_id),
+        invitation_id=_oid(invitation_id),
+    )
+    return success_response(result, "HR invitation revoked")
+
+
+@router.post(
+    "/organizations/{tenant_id}/hr/invitations/{invitation_id}/resend",
+    response_model=SuccessResponse[HRInvitationActionResponse],
+)
+async def resend_hr_invitation(
+    tenant_id: str, invitation_id: str, db: MongoDBDependency,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+):
+    from app.utils.responses import success_response
+    result = await HRService(db).resend_invitation(
+        token=_bearer(credentials), tenant_id=_oid(tenant_id),
+        invitation_id=_oid(invitation_id),
+    )
+    return success_response(result, "Replacement HR invitation sent")

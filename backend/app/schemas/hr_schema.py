@@ -1,4 +1,5 @@
-"""HR invitations and account activation: roles are never user-selectable."""
+"""HR invitation lifecycle; only Company Admin may issue, revoke or resend."""
+from datetime import datetime
 from typing import Literal
 
 from pydantic import EmailStr, Field
@@ -24,3 +25,16 @@ class HRActivationResponse(BaseResponse):
     status: Literal["activated"] = "activated"
     message: str = "HR account activated. Log in using your email and password."
     tenant_id: ObjectIdString
+
+
+class HRInvitationInfo(BaseResponse):
+    invitation_id: ObjectIdString
+    email: EmailStr
+    status: Literal["pending", "accepted", "revoked", "expired"]
+    expires_at: datetime
+    created_at: datetime
+
+
+class HRInvitationActionResponse(BaseResponse):
+    invitation_id: ObjectIdString
+    status: Literal["revoked", "invited"]
