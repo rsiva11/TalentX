@@ -84,7 +84,7 @@ class RefreshSessionService:
         )
         if int(result) != 1:
             raise UnauthorizedException("Refresh session expired, revoked, or reused")
-        access, access_ttl = issue_access_token(user_id)
+        access, access_ttl = issue_access_token(user_id, sid, password_version)
         return access, refresh, access_ttl
 
     async def session_is_active(self, sid: str, user_id: ObjectId) -> bool:
