@@ -8,12 +8,13 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.config import get_settings
 from app.core.exceptions import RateLimitException, UnauthorizedException
+from app.repositories.membership_repository import MembershipRepository
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse
+from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, MembershipInfo
 from app.security.jwt_manager import decode_access_token, issue_access_token
 from app.security.password_manager import verify_password
+from app.security.rbac import OrganizationRole, PlatformRole
 
-# INCR + EXPIRE is atomic; Redis failure prevents login rather than bypassing limits.
 _RATE_LIMIT_SCRIPT = """
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
@@ -24,6 +25,7 @@ return count
 class AuthService:
     def __init__(self, database: AsyncDatabase, redis: Redis):
         self.users = UserRepository(database)
+        self.memberships = MembershipRepository(database)
         self.redis = redis
 
     async def login(self, email: str, password: str) -> AccessTokenResponse:
@@ -43,7 +45,6 @@ class AuthService:
         user = await self.users.by_email(normalized)
         if not user or not verify_password(password, user.get("password_hash", "")) or user.get("is_active") is not True:
             raise UnauthorizedException("Invalid email or password")
-        # Retain the rate limit after success to block credential stuffing.
         token, expires_in = issue_access_token(user["_id"])
         return AccessTokenResponse(access_token=token, expires_in=expires_in)
 
@@ -52,11 +53,20 @@ class AuthService:
         user = await self.users.by_id(user_id)
         if user is None or user.get("is_active") is not True:
             raise UnauthorizedException("Account unavailable")
-        tenant_id = user.get("tenant_id")
-        if tenant_id is not None and not isinstance(tenant_id, ObjectId):
-            raise UnauthorizedException("Account context unavailable")
+        platform_role = user.get("platform_role")
+        if platform_role is not None and platform_role != PlatformRole.PLATFORM_ADMIN.value:
+            raise UnauthorizedException("Account role is invalid")
+        records = await self.memberships.active_memberships(user_id)
+        memberships: list[MembershipInfo] = []
+        for record in records:
+            if not isinstance(record.get("tenant_id"), ObjectId):
+                continue
+            try:
+                role = OrganizationRole(record["role"])
+            except (ValueError, TypeError, KeyError):
+                continue
+            memberships.append(MembershipInfo(tenant_id=str(record["tenant_id"]), role=role.value))
         return CurrentUserResponse(
             id=str(user["_id"]), email=user["email"],
-            tenant_id=str(tenant_id) if tenant_id is not None else None,
-            role=user.get("role"),
+            role=platform_role, memberships=memberships,
         )

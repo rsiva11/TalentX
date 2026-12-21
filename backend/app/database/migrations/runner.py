@@ -2,6 +2,7 @@
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 
+from pymongo import ASCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
@@ -15,24 +16,31 @@ async def baseline(database: AsyncDatabase) -> None:
 
 
 async def identity_indexes(database: AsyncDatabase) -> None:
-    """Ensure unique normalized login emails even after the baseline was applied."""
     await database[CollectionName.USERS.value].create_index(
         "email", unique=True, name="uq_users_email",
+    )
+
+
+async def membership_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.MEMBERSHIPS.value].create_index(
+        [("tenant_id", ASCENDING), ("user_id", ASCENDING)],
+        unique=True, name="uq_tenant_user_membership",
+    )
+    await database[CollectionName.MEMBERSHIPS.value].create_index(
+        [("user_id", ASCENDING), ("status", ASCENDING)],
+        name="ix_user_membership_status",
     )
 
 
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
+    ("0003_membership_indexes", membership_indexes),
 )
 
 
 async def run_migrations(database: AsyncDatabase) -> list[str]:
-    """Record successful migrations only; rerun safely after partial failure.
-
-    Run as a single deployment job. Baseline DDL is idempotent; future
-    non-idempotent migrations require explicit coordination.
-    """
+    """Run one controlled migration process; reruns are idempotent."""
     ledger = database[CollectionName.MIGRATIONS.value]
     await ledger.create_index("version", unique=True, name="uq_migration_version")
     applied = []

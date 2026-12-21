@@ -17,8 +17,14 @@ class AccessTokenResponse(BaseResponse):
     expires_in: int = Field(gt=0)
 
 
+class MembershipInfo(BaseResponse):
+    tenant_id: ObjectIdString
+    role: Literal["organization_admin", "recruiter", "supporter", "candidate"]
+
+
 class CurrentUserResponse(BaseResponse):
     id: ObjectIdString
     email: EmailStr
     tenant_id: ObjectIdString | None = None
     role: str | None = None
+    memberships: list[MembershipInfo] = Field(default_factory=list)
