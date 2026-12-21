@@ -24,6 +24,9 @@ async def initialize_indexes(database: AsyncDatabase) -> None:
             IndexModel([("tenant_id", ASCENDING), ("created_at", DESCENDING),
                         ("_id", DESCENDING)], name="ix_tenant_created"),
         ])
+    await database[CollectionName.USERS.value].create_index(
+        "email", unique=True, name="uq_users_email",
+    )
     await database[CollectionName.MIGRATIONS.value].create_index(
         "version", unique=True, name="uq_migration_version",
     )
