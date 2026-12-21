@@ -9,38 +9,55 @@ from app.core.config import get_settings
 mcp = FastMCP("TalentX Email")
 
 
-@mcp.tool()
-async def send_candidate_verification_code(email: str, otp: str) -> str:
-    """Send a candidate OTP through configured SMTP from a trusted local MCP client."""
+async def _send_email(email: str, subject: str, body: str) -> str:
     settings = get_settings()
     if not settings.mcp_enabled or not settings.mcp_email_enabled:
         raise RuntimeError("MCP email is not enabled")
     password = settings.smtp_password.get_secret_value() if settings.smtp_password else ""
     if not all((settings.smtp_username, password, settings.smtp_from_email)):
         raise RuntimeError("SMTP email credentials are not configured")
-    if len(otp) != settings.otp_length or not otp.isascii() or not otp.isdigit():
-        raise ValueError("Invalid OTP format")
-
     message = EmailMessage()
-    message["Subject"] = "TalentX - Verify your candidate email"
+    message["Subject"] = subject
     message["From"] = settings.smtp_from_email
     message["To"] = email
-    message.set_content(
-        f"Your TalentX verification code is: {otp}\n"
-        f"This code expires in {settings.otp_expire_minutes} minutes.\n"
-        "Do not share this code. If you did not sign up, ignore this email.\n"
-    )
-
+    message.set_content(body)
     smtp = aiosmtplib.SMTP(
-        hostname=settings.smtp_host,
-        port=settings.smtp_port,
-        start_tls=settings.smtp_use_tls,
-        timeout=20,
+        hostname=settings.smtp_host, port=settings.smtp_port,
+        start_tls=settings.smtp_use_tls, timeout=20,
     )
     async with smtp:
         await smtp.login(settings.smtp_username, password)
         await smtp.send_message(message)
     return "sent"
+
+
+@mcp.tool()
+async def send_candidate_verification_code(email: str, otp: str) -> str:
+    """Deliver a candidate OTP."""
+    settings = get_settings()
+    if len(otp) != settings.otp_length or not otp.isascii() or not otp.isdigit():
+        raise ValueError("Invalid OTP format")
+    return await _send_email(
+        email, "TalentX - Verify your candidate email",
+        f"Your TalentX verification code is: {otp}\n"
+        f"This code expires in {settings.otp_expire_minutes} minutes.\n"
+        "Do not share this code. If you did not sign up, ignore this email.\n",
+    )
+
+
+@mcp.tool()
+async def send_hr_invitation(email: str, token: str, organization_name: str, expires_hours: int) -> str:
+    """Deliver one-time HR activation credentials (token, not password)."""
+    if not token or len(token) < 32 or expires_hours != 48:
+        raise ValueError("Invalid HR invitation")
+    return await _send_email(
+        email, "TalentX - HR account invitation",
+        f"You have been invited to join {organization_name} as HR on TalentX.\n\n"
+        "Open the TalentX HR activation form and enter this one-time invitation token:\n"
+        f"{token}\n\n"
+        f"This invitation expires in {expires_hours} hours. You will create your own password.\n"
+        "If you did not expect this invitation, ignore this email.\n",
+    )
 
 
 if __name__ == "__main__":

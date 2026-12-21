@@ -32,15 +32,25 @@ async def membership_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def invitation_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.INVITATIONS.value].create_index(
+        "token_hash", unique=True, name="uq_invitation_token_hash",
+    )
+    await database[CollectionName.INVITATIONS.value].create_index(
+        [("tenant_id", ASCENDING), ("email", ASCENDING), ("status", ASCENDING)],
+        name="ix_tenant_email_invitation",
+    )
+
+
 MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] = (
     ("0001_database_foundation", baseline),
     ("0002_identity_indexes", identity_indexes),
     ("0003_membership_indexes", membership_indexes),
+    ("0004_hr_invitation_indexes", invitation_indexes),
 )
 
 
 async def run_migrations(database: AsyncDatabase) -> list[str]:
-    """Run one controlled migration process; reruns are idempotent."""
     ledger = database[CollectionName.MIGRATIONS.value]
     await ledger.create_index("version", unique=True, name="uq_migration_version")
     applied = []
