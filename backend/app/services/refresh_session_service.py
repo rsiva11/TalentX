@@ -70,7 +70,7 @@ class RefreshSessionService:
         )
         if not ok:
             raise RuntimeError("Could not create refresh session")
-        access, access_ttl = issue_access_token(user_id)
+        access, access_ttl = issue_access_token(user_id, sid, password_version)
         return access, refresh, access_ttl
 
     async def rotate(self, token: str, *, active_user_id: ObjectId, password_version: int = 0) -> tuple[str, str, int]:
@@ -86,6 +86,35 @@ class RefreshSessionService:
             raise UnauthorizedException("Refresh session expired, revoked, or reused")
         access, access_ttl = issue_access_token(user_id)
         return access, refresh, access_ttl
+
+    async def session_is_active(self, sid: str, user_id: ObjectId) -> bool:
+        """Fail closed when Redis is unavailable or the session was revoked."""
+        raw = await self.redis.get(self._key(sid))
+        if raw is None:
+            return False
+        try:
+            payload = json.loads(raw)
+        except (ValueError, TypeError):
+            return False
+        return payload.get("user_id") == str(user_id)
+
+    async def revoke_all(self, user_id: ObjectId) -> None:
+        """Revoke every refresh/access session for one user.
+
+        A bounded scan avoids Redis KEYS and only deletes matching session
+        records after their user ID is verified.
+        """
+        pattern = f"{self.settings.redis_key_prefix}:auth:refresh-session:*"
+        async for key in self.redis.scan_iter(match=pattern, count=100):
+            raw = await self.redis.get(key)
+            if raw is None:
+                continue
+            try:
+                data = json.loads(raw)
+            except (ValueError, TypeError):
+                continue
+            if data.get("user_id") == str(user_id):
+                await self.redis.delete(key)
 
     async def revoke(self, token: str) -> None:
         user_id, sid, jti = decode_refresh_token(token)

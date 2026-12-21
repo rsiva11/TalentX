@@ -36,9 +36,12 @@ def _encode(user_id: ObjectId, *, audience: str, kind: str, ttl: int,
     ), jti
 
 
-def issue_access_token(user_id: ObjectId) -> tuple[str, int]:
+def issue_access_token(user_id: ObjectId, sid: str, password_version: int = 0) -> tuple[str, int]:
+    if not isinstance(sid, str) or len(sid) != 32:
+        raise ValueError("Invalid access session id")
     ttl = get_settings().access_token_expire_minutes * 60
-    token, _ = _encode(user_id, audience=ACCESS_AUDIENCE, kind="access", ttl=ttl)
+    token, _ = _encode(user_id, audience=ACCESS_AUDIENCE, kind="access", ttl=ttl,
+                       sid=sid, password_version=password_version)
     return token, ttl
 
 
@@ -72,8 +75,19 @@ def _decode(token: str, *, audience: str, kind: str) -> dict:
         raise UnauthorizedException("Invalid or expired token") from None
 
 
+def decode_access_claims(token: str) -> tuple[ObjectId, str, int]:
+    payload = _decode(token, audience=ACCESS_AUDIENCE, kind="access")
+    sid = payload.get("sid")
+    version = payload.get("pwdv")
+    if not isinstance(sid, str) or len(sid) != 32:
+        raise UnauthorizedException("Invalid access session")
+    if type(version) is not int or version < 0:
+        raise UnauthorizedException("Invalid access password version")
+    return ObjectId(payload["sub"]), sid, version
+
+
 def decode_access_token(token: str) -> ObjectId:
-    return ObjectId(_decode(token, audience=ACCESS_AUDIENCE, kind="access")["sub"])
+    return decode_access_claims(token)[0]
 
 
 def decode_refresh_token(token: str) -> tuple[ObjectId, str, str]:
