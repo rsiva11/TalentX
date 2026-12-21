@@ -23,7 +23,9 @@ class BaseRepository:
                  tenant_id: ObjectId | None = None, tenant_required: bool = True):
         if tenant_required and not isinstance(tenant_id, ObjectId):
             raise ValueError("A valid tenant ObjectId is required")
-        if not isinstance(collection_name, str) or not collection_name or collection_name.startswith("$"):\n            raise ValueError("Invalid collection name")\n        self._collection = database[collection_name]
+        if not isinstance(collection_name, str) or not collection_name or collection_name.startswith("$"):
+            raise ValueError("Invalid collection name")
+        self._collection = database[collection_name]
         self._tenant_id = tenant_id
 
     def _filter(self, criteria: Mapping[str, Any]) -> Document:
