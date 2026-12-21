@@ -10,10 +10,10 @@ from pymongo.errors import DuplicateKeyError
 from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
 from app.database.collections import CollectionName
 from app.schemas.support_schema import SupportTicketResponse, SupportQueueItem
-from app.security.authorization import require_platform_admin, require_platform_role
+from app.security.authorization import require_platform_permission_for_user
 from app.security.jwt_manager import decode_access_token
 from app.security.password_manager import hash_password
-from app.security.rbac import PlatformRole
+from app.security.rbac import Permission, PlatformRole
 from app.services.email_service import send_supporter_invitation
 
 
@@ -25,7 +25,7 @@ class SupportService:
         self.tickets = db[CollectionName.SUPPORT_QUERIES.value]
 
     async def invite(self, access_token: str, email: str, name: str) -> None:
-        admin = await require_platform_admin(self.db, access_token)
+        admin = await require_platform_permission_for_user(self.db, access_token, Permission.SUPPORTERS_INVITE)
         normalized = email.strip().lower()
         if await self.users.find_one({"email": normalized}):
             raise ConflictException("Account already exists")
@@ -115,16 +115,16 @@ class SupportService:
         return [self._as_ticket(doc) for doc in docs]
 
     async def queue(self, access_token: str) -> list[SupportQueueItem]:
-        await require_platform_role(
-            self.db, access_token, PlatformRole.PLATFORM_ADMIN, PlatformRole.SUPPORTER,
+        await require_platform_permission_for_user(
+            self.db, access_token, Permission.SUPPORT_TICKETS_READ,
         )
         docs = await self.tickets.find({}).sort("created_at", -1).to_list(length=100)
         return [SupportQueueItem(**self._as_ticket(doc).model_dump(),
                                  candidate_id=str(doc["candidate_id"])) for doc in docs]
 
     async def reply(self, access_token: str, ticket_id: str, message: str) -> SupportTicketResponse:
-        supporter_id = await require_platform_role(
-            self.db, access_token, PlatformRole.PLATFORM_ADMIN, PlatformRole.SUPPORTER,
+        supporter_id = await require_platform_permission_for_user(
+            self.db, access_token, Permission.SUPPORT_TICKETS_REPLY,
         )
         if not ObjectId.is_valid(ticket_id):
             raise BadRequestException("Invalid ticket identifier")

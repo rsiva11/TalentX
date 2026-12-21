@@ -15,7 +15,8 @@ from app.security.jwt_manager import decode_access_token, decode_refresh_token
 from app.services.refresh_session_service import RefreshSessionService
 from app.services.password_reset_service import PasswordResetService
 from app.security.password_manager import verify_password
-from app.security.rbac import OrganizationRole, PlatformRole
+from app.security.rbac import OrganizationRole, PlatformRole, account_can_hold_organization_role
+from app.database.collections import CollectionName
 
 _RATE_LIMIT_SCRIPT = """
 local count = redis.call('INCR', KEYS[1])
@@ -94,6 +95,14 @@ class AuthService:
             try:
                 role = OrganizationRole(record["role"])
             except (ValueError, TypeError, KeyError):
+                continue
+            if not account_can_hold_organization_role(user.get("account_type"), role):
+                continue
+            approved = await self.users.collection.database[CollectionName.ORGANIZATIONS.value].find_one(
+                {"_id": record["tenant_id"], "status": "approved"},
+                projection={"_id": 1},
+            )
+            if approved is None:
                 continue
             memberships.append(MembershipInfo(tenant_id=str(record["tenant_id"]), role=role.value))
         return CurrentUserResponse(

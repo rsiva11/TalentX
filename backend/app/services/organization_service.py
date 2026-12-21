@@ -15,7 +15,8 @@ from app.schemas.organization_schema import (
     OrganizationAdminActivationResponse, OrganizationApplicationResponse,
     OrganizationApplyRequest, OrganizationReviewResponse, PendingOrganizationResponse,
 )
-from app.security.authorization import require_platform_admin
+from app.security.authorization import require_platform_permission_for_user
+from app.security.rbac import Permission
 from app.security.password_manager import hash_password
 from app.services.email_service import send_company_admin_invitation, send_organization_rejection
 
@@ -51,7 +52,7 @@ class OrganizationService:
         return OrganizationApplicationResponse(organization_id=str(result.inserted_id))
 
     async def pending(self, access_token: str) -> list[PendingOrganizationResponse]:
-        await require_platform_admin(self.db, access_token)
+        await require_platform_permission_for_user(self.db, access_token, Permission.ORGANIZATIONS_REVIEW)
         docs = await self.organizations.find({"status": "pending"}).sort("created_at", 1).to_list(length=100)
         return [
             PendingOrganizationResponse(
@@ -61,7 +62,7 @@ class OrganizationService:
         ]
 
     async def approve(self, access_token: str, organization_id: ObjectId) -> OrganizationReviewResponse:
-        admin_id = await require_platform_admin(self.db, access_token)
+        admin_id = await require_platform_permission_for_user(self.db, access_token, Permission.ORGANIZATIONS_REVIEW)
         now = datetime.now(timezone.utc)
         # Support retrying notification if SMTP failed; approval must never be public.
         doc = await self.organizations.find_one({"_id": organization_id})
@@ -116,7 +117,7 @@ class OrganizationService:
         )
 
     async def reject(self, access_token: str, organization_id: ObjectId, reason: str) -> OrganizationReviewResponse:
-        admin_id = await require_platform_admin(self.db, access_token)
+        admin_id = await require_platform_permission_for_user(self.db, access_token, Permission.ORGANIZATIONS_REVIEW)
         now = datetime.now(timezone.utc)
         doc = await self.organizations.find_one_and_update(
             {"_id": organization_id, "status": "pending"},
