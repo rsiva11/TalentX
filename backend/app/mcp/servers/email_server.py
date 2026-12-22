@@ -119,5 +119,33 @@ async def send_password_reset(email: str, token: str, expires_minutes: int) -> s
     )
 
 
+@mcp.tool()
+async def send_interview_invitation(
+    email: str, organization_name: str, job_title: str,
+    scheduled_at: str, meeting_url: str, expires_at: str,
+) -> str:
+    """Notify a shortlisted candidate of a one-day recruitment interview window."""
+    from datetime import datetime
+    from urllib.parse import urlparse
+
+    starts = datetime.fromisoformat(scheduled_at)
+    ends = datetime.fromisoformat(expires_at)
+    parsed = urlparse(meeting_url)
+    if (starts.tzinfo is None or ends.tzinfo is None or
+            parsed.scheme not in {"https", "http"} or not parsed.netloc):
+        raise ValueError("Invalid interview invitation")
+    if len(organization_name) > 160 or len(job_title) > 160 or len(meeting_url) > 2048:
+        raise ValueError("Interview invitation is too long")
+    return await _send_email(
+        email, "TalentX - Interview invitation",
+        f"{organization_name} has invited you to interview for {job_title}.\\n\\n"
+        f"Scheduled start: {scheduled_at}\\n"
+        f"Interview link: {meeting_url}\\n"
+        f"Attend before: {expires_at} (24 hours after invitation).\\n\\n"
+        "Open TalentX, view your interview, and check in when your interview starts.\\n"
+        "If you need an alternative slot, contact the recruiter before the deadline.\\n",
+    )
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

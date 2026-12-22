@@ -80,3 +80,15 @@ async def send_password_reset(email: str, token: str, *, expires_minutes: int) -
         "send_password_reset", {"email": email, "token": token,
                                 "expires_minutes": expires_minutes},
     )
+
+
+async def send_interview_invitation(
+    email: str, *, organization_name: str, job_title: str,
+    scheduled_at: str, meeting_url: str, expires_at: str,
+) -> None:
+    """Send recruitment interview details via configured MCP email service."""
+    await _send_with_mcp("send_interview_invitation", {
+        "email": email, "organization_name": organization_name,
+        "job_title": job_title, "scheduled_at": scheduled_at,
+        "meeting_url": meeting_url, "expires_at": expires_at,
+    })
