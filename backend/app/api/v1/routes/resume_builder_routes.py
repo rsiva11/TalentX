@@ -9,7 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.schemas.resume_builder_schema import ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse
+from app.schemas.resume_builder_schema import ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse, TemplateId
 from app.services.resume_builder_service import ResumeBuilderService
 from app.utils.responses import success_response
 
@@ -35,6 +35,16 @@ def oid(value: str) -> ObjectId:
 @router.get("/templates", response_model=SuccessResponse[list[ResumeTemplateResponse]])
 async def templates(access: Token, db: MongoDBDependency):
     return success_response(await ResumeBuilderService(db).templates(access))
+
+
+@router.get("/templates/{template_id}/download")
+async def download_template(template_id: TemplateId, access: Token, db: MongoDBDependency,
+                            format: str = Query(default="docx", pattern="^(pdf|docx)$")):
+    data, mime, filename = await ResumeBuilderService(db).download_template(access, template_id, format)
+    return Response(content=data, media_type=mime, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+    })
 
 
 @router.post("/drafts", status_code=status.HTTP_201_CREATED,

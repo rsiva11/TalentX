@@ -6,15 +6,15 @@ from app.schemas.ats_schema import ATSResult, ATSSuggestion
 
 
 SECTIONS = {
-    "experience": r"(?im)^\\s*(?:work |professional )?experience\\s*:?",
-    "education": r"(?im)^\\s*education\\s*:?",
-    "skills": r"(?im)^\\s*(?:technical )?skills\\s*:?",
-    "projects": r"(?im)^\\s*projects?\\s*:?",
+    "experience": r"(?im)^\s*(?:work |professional )?experience\s*:?",
+    "education": r"(?im)^\s*education\s*:?",
+    "skills": r"(?im)^\s*(?:technical )?skills\s*:?",
+    "projects": r"(?im)^\s*projects?\s*:?",
 }
-ACTION = re.compile(r"\\b(?:built|developed|led|optimized|implemented|delivered|designed|automated|improved)\\b", re.I)
-METRIC = re.compile(r"(?<!\\w)(?:\\d+(?:\\.\\d+)?%|\\d+(?:,\\d{3})+|\\d+\\s*(?:users|hours|ms|projects))\\b", re.I)
-EMAIL = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-PHONE = re.compile(r"(?<!\\d)(?:\\+?\\d[\\d ()-]{7,}\\d)(?!\\d)")
+ACTION = re.compile(r"\b(?:built|developed|led|optimized|implemented|delivered|designed|automated|improved)\b", re.I)
+METRIC = re.compile(r"(?<!\w)(?:\d+(?:\.\d+)?%|\d+(?:,\d{3})+|\d+\s*(?:users|hours|ms|projects))\b", re.I)
+EMAIL = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
+PHONE = re.compile(r"(?<!\d)(?:\+?\d[\d ()-]{7,}\d)(?!\d)")
 
 
 def analyze(text: str, resume_id: str, *, skills: list[str] | None = None,
@@ -26,7 +26,7 @@ def analyze(text: str, resume_id: str, *, skills: list[str] | None = None,
     substance = 10 * (len(text.split()) >= 180) + 10 * bool(ACTION.search(text)) + 10 * bool(METRIC.search(text))
     readability = 5 if extracted else 0
     skill_list = [s.strip() for s in (skills or []) if s.strip()]
-    matching = [s for s in skill_list if re.search(r"(?<!\\w)" + re.escape(s) + r"(?!\\w)", text, re.I)]
+    matching = [s for s in skill_list if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text, re.I)]
     missing = [s for s in skill_list if s not in matching]
     # With no target job, allocate 10 points to general skills evidence.
     keywords = (round(10 * len(matching) / len(skill_list)) if skill_list else 10 * found["skills"])

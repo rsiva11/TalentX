@@ -7,7 +7,7 @@ from app.engines.resume_rendering_engine import TEMPLATES, render_docx, render_p
 from app.repositories.resume_repository import ResumeRepository
 from app.repositories.resume_version_repository import ResumeVersionRepository
 from app.schemas.resume_builder_schema import (
-    ResumeBuilderContent, ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse,
+    ResumeBuilderContent, ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse, TemplateId,
 )
 from app.services.resume_service import ResumeService
 
@@ -22,6 +22,26 @@ class ResumeBuilderService:
         await self.auth._candidate(token)
         return [ResumeTemplateResponse(id=key, name=val[0], description=val[1],
                                        suitable_for=val[2]) for key, val in TEMPLATES.items()]
+
+    async def download_template(self, token: str, template_id: TemplateId, format: str) -> tuple[bytes, str, str]:
+        await self.auth._candidate(token)
+        sample = ResumeBuilderContent(
+            full_name="YOUR NAME", email="you@example.com", phone="+91 9000000000",
+            location="City, Country", summary="Write a truthful career summary.",
+            skills=["Your verified skill"],
+            experience=[{"role": "Your Role", "company": "Company Name",
+                         "dates": "Month YYYY - Month YYYY",
+                         "bullets": ["Describe a real achievement and its measurable outcome."]}],
+            education=[{"degree": "Your Degree", "institution": "Institution Name", "dates": "YYYY - YYYY"}],
+            projects=[{"title": "Project Name", "details": "Describe your real contribution."}],
+        )
+        if format == "pdf":
+            return render_pdf(sample, template_id), "application/pdf", f"{template_id}_template.pdf"
+        if format == "docx":
+            return (render_docx(sample, template_id),
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    f"{template_id}_template.docx")
+        raise ValueError("Unknown export format")
 
     async def save(self, token: str, body: ResumeDraftSave,
                    draft_id: ObjectId | None = None) -> ResumeDraftResponse:
