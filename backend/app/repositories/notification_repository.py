@@ -79,3 +79,15 @@ class NotificationRepository:
             "is_active": True, "platform_role": {"$in": ["platform_admin", "platform_supporter"]},
         }, {"_id": 1}).limit(200).to_list(length=200)
         return [user["_id"] for user in staff]
+
+    async def organization_recruiters(self, tenant_id: ObjectId) -> list[ObjectId]:
+        members = await self.memberships.find({
+            "tenant_id": tenant_id, "status": "active", "role": "recruiter",
+        }, {"user_id": 1}).limit(200).to_list(length=200)
+        ids = list({m["user_id"] for m in members})
+        if not ids:
+            return []
+        users = await self.users.find({
+            "_id": {"$in": ids}, "is_active": True, "account_type": "hr",
+        }, {"_id": 1}).limit(200).to_list(length=200)
+        return [user["_id"] for user in users]

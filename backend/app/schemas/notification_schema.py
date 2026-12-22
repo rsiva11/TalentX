@@ -14,6 +14,8 @@ class NotificationType(StrEnum):
     HIRING_DECISION = "hiring_decision"
     SUPPORT_NEW = "support_new"
     SUPPORT_REPLY = "support_reply"
+    SUPPORT_ESCALATED = "support_escalated"
+    SUPPORT_RESOLVED = "support_resolved"
 
 
 class NotificationResponse(BaseResponse):

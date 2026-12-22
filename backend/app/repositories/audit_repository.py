@@ -52,6 +52,9 @@ class AuditEvent(StrEnum):
     SUPPORTER_INVITED = "supporter.invited"
     SUPPORTER_ACTIVATED = "supporter.activated"
     SUPPORT_TICKET_ANSWERED = "support.ticket.answered"
+    SUPPORT_TICKET_CREATED = "support.ticket.created"
+    SUPPORT_TICKET_ESCALATED = "support.ticket.escalated"
+    SUPPORT_TICKET_RESOLVED = "support.ticket.resolved"
 
 
 class AuditRepository:

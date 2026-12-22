@@ -236,6 +236,16 @@ async def notification_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def routed_support_indexes(database: AsyncDatabase) -> None:
+    """Separate platform and company support queues, including escalations."""
+    tickets = database[CollectionName.SUPPORT_QUERIES.value]
+    await tickets.create_index(
+        [("destination", ASCENDING), ("tenant_id", ASCENDING),
+         ("status", ASCENDING), ("created_at", -1)],
+        name="ix_support_destination_tenant_status",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -268,6 +278,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0017_interview_indexes", interview_indexes),
     ("0018_hiring_approval_indexes", hiring_approval_indexes),
     ("0019_notification_indexes", notification_indexes),
+    ("0020_routed_support_indexes", routed_support_indexes),
 )
 
 
