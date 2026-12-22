@@ -93,6 +93,15 @@ async def tenant_resource_indexes(database: AsyncDatabase) -> None:
         )
 
 
+async def job_lifecycle_indexes(database: AsyncDatabase) -> None:
+    """Speed up organization job queues and status-filtered recruitment views."""
+    await database[CollectionName.JOBS.value].create_index(
+        [("tenant_id", ASCENDING), ("status", ASCENDING),
+         ("created_at", -1), ("_id", -1)],
+        name="ix_jobs_tenant_status_recent",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -115,6 +124,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0007_password_reset_indexes", password_reset_indexes),
     ("0008_tenant_resource_indexes", tenant_resource_indexes),
     ("0009_auth_audit_indexes", auth_audit_indexes),
+    ("0010_job_lifecycle_indexes", job_lifecycle_indexes),
 )
 
 
