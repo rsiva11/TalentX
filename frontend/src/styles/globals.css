@@ -1,0 +1,47 @@
+:root {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #15243b;
+  background: #f6f8fc;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button, .action-link {
+  border: 0; padding: 11px 17px; border-radius: 9px; background: #2458d3;
+  color: white; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+button:disabled { opacity: .55; cursor: not-allowed; }
+button.secondary { background: white; border: 1px solid #d3dbeb; color: #213250; }
+a { color: #2458d3; }
+.site-header { background: white; border-bottom: 1px solid #e2e6ef; padding: 16px max(24px, calc((100vw - 1100px) / 2));
+  display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.site-header nav { display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 23px; font-weight: 800; color: #1e3e80; text-decoration: none; }
+.app-shell main { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.page-heading h1 { margin: 6px 0; font-size: 34px; }
+.page-heading p, .login-card p { color: #54637d; }
+.eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 12px; font-weight: 800; }
+.interview-list { display: grid; gap: 16px; margin-top: 24px; }
+.interview-card, .empty-state, .login-card { background: white; border: 1px solid #e1e7f2; border-radius: 16px; padding: 25px; box-shadow: 0 5px 16px #162c5410; }
+.interview-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.interview-top h2 { margin: 0; font-size: 20px; }
+.interview-status { font-size: 12px; text-transform: capitalize; font-weight: 700; padding: 6px 10px; border-radius: 20px; background: #e9eef9; }
+.interview-status.checked_in, .interview-status.completed { color: #135c46; background: #e1f5e9; }
+.interview-status.missed { color: #a23c3c; background: #ffe9e9; }
+dl { display: flex; flex-wrap: wrap; gap: 22px; margin: 20px 0; }
+dl div { min-width: 160px; }
+dt { color: #60718b; font-size: 12px; margin-bottom: 5px; }
+dd { margin: 0; font-weight: 600; }
+.deadline { font-weight: 700; color: #995311; }
+.instructions { line-height: 1.6; white-space: pre-wrap; }
+.interview-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.error { color: #a52828 !important; }
+.pagination { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 30px; }
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card { max-width: 430px; width: 100%; display: grid; gap: 12px; }
+.login-card h1 { margin: 5px 0; }
+.login-card label { font-weight: 600; }
+.login-card input { border: 1px solid #c9d4e5; padding: 12px; border-radius: 9px; width: 100%; }
+@media (max-width: 600px) { .site-header, .page-heading { flex-direction: column; align-items: flex-start; } dl { display: grid; gap: 12px; } }
