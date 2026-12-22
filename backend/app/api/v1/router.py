@@ -13,6 +13,7 @@ from app.api.v1.routes.support_routes import router as support_router
 from app.api.v1.routes.audit_routes import router as audit_router
 from app.api.v1.routes.company_routes import router as company_router
 from app.api.v1.routes.job_routes import router as job_router
+from app.api.v1.routes.job_search_routes import router as job_search_router
 
 api_router = APIRouter()
 
@@ -26,3 +27,4 @@ api_router.include_router(support_router)
 api_router.include_router(audit_router)
 api_router.include_router(company_router)
 api_router.include_router(job_router)
+api_router.include_router(job_search_router)

@@ -102,6 +102,20 @@ async def job_lifecycle_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def published_job_search_indexes(database: AsyncDatabase) -> None:
+    """Support the public published-job feed and common exact filters."""
+    jobs = database[CollectionName.JOBS.value]
+    await jobs.create_index(
+        [("status", ASCENDING), ("published_at", -1), ("_id", -1)],
+        name="ix_jobs_published_recent",
+    )
+    await jobs.create_index(
+        [("status", ASCENDING), ("employment_type", ASCENDING),
+         ("work_mode", ASCENDING), ("published_at", -1)],
+        name="ix_jobs_public_type_mode",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -125,6 +139,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0008_tenant_resource_indexes", tenant_resource_indexes),
     ("0009_auth_audit_indexes", auth_audit_indexes),
     ("0010_job_lifecycle_indexes", job_lifecycle_indexes),
+    ("0011_published_job_search_indexes", published_job_search_indexes),
 )
 
 
