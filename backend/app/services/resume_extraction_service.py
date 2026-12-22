@@ -4,6 +4,7 @@ import zipfile
 
 import pymupdf
 from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
 
 from app.core.exceptions import BadRequestException
 
@@ -62,7 +63,7 @@ def _extract_docx(data: bytes) -> str:
             return extracted
     except BadRequestException:
         raise
-    except (zipfile.BadZipFile, ValueError, KeyError, OSError, RuntimeError, TypeError):
+    except (zipfile.BadZipFile, PackageNotFoundError, ValueError, KeyError, OSError, RuntimeError, TypeError):
         raise BadRequestException("Invalid or unreadable DOCX resume") from None
 
 
