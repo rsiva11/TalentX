@@ -1,8 +1,8 @@
-"""Approved-company profile and tenant-scoped employee management contracts."""
+"""Approved company recruitment profile contracts."""
 from datetime import datetime
 from typing import Literal
 
-from pydantic import EmailStr, Field, HttpUrl
+from pydantic import Field, HttpUrl
 
 from app.schemas.common_schema import BaseRequest, BaseResponse, ObjectIdString
 
@@ -21,24 +21,3 @@ class CompanyProfileResponse(BaseResponse):
     status: Literal["approved"] = "approved"
     created_at: datetime
     updated_at: datetime
-
-
-class EmployeeResponse(BaseResponse):
-    membership_id: ObjectIdString
-    user_id: ObjectIdString
-    full_name: str
-    email: EmailStr
-    role: Literal["organization_admin", "recruiter"]
-    status: Literal["active", "suspended"]
-    joined_at: datetime
-
-
-class EmployeeStatusUpdate(BaseRequest):
-    status: Literal["active", "suspended"]
-
-
-class EmployeeDirectoryResponse(BaseResponse):
-    employees: list[EmployeeResponse]
-    total: int
-    limit: int
-    offset: int

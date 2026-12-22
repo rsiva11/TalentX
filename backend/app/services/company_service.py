@@ -1,14 +1,11 @@
-"""Company profile access and employee lifecycle with server-side tenant authorization."""
+"""Recruitment company profile with organization-admin-only editing."""
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 
-from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
+from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.repositories.audit_repository import AuditRepository, AuditEvent
 from app.repositories.company_repository import CompanyRepository
-from app.schemas.company_schema import (
-    CompanyProfileResponse, CompanyProfileUpdate, EmployeeDirectoryResponse,
-    EmployeeResponse, EmployeeStatusUpdate,
-)
+from app.schemas.company_schema import CompanyProfileResponse, CompanyProfileUpdate
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
 
@@ -36,11 +33,15 @@ class CompanyService:
 
     async def update_profile(self, token: str, tenant_id: ObjectId,
                              body: CompanyProfileUpdate) -> CompanyProfileResponse:
-        actor = await self._admin(token, tenant_id)
+        actor = await resolve_tenant_context(
+            self.db, token, tenant_id, permission=Permission.ORGANIZATION_MANAGE,
+        )
+        if actor.role != OrganizationRole.ORGANIZATION_ADMIN:
+            raise ForbiddenException("Company admin role required")
         changes = body.model_dump(exclude_unset=True)
         if not changes:
             raise BadRequestException("No company profile fields supplied")
-        if any(value is None for key, value in changes.items() if key in ("name", "description")):
+        if any(changes.get(key) is None for key in ("name", "description") if key in changes):
             raise BadRequestException("Name and description cannot be null")
         if "name" in changes:
             changes["name"] = changes["name"].strip()
@@ -53,67 +54,8 @@ class CompanyService:
         doc = await self.repository.update_company(tenant_id, changes)
         if doc is None:
             raise NotFoundException("Company not found")
-        await self.audit.record(AuditEvent.COMPANY_PROFILE_UPDATED, actor_id=actor.user_id,
-                                target_id=tenant_id, tenant_id=tenant_id)
-        return self.profile(doc)
-
-    async def _admin(self, token: str, tenant_id: ObjectId):
-        context = await resolve_tenant_context(self.db, token, tenant_id,
-                                               permission=Permission.MEMBERS_MANAGE)
-        if context.role != OrganizationRole.ORGANIZATION_ADMIN:
-            raise ForbiddenException("Company admin role required")
-        return context
-
-    async def _serialize_employee(self, membership: dict) -> EmployeeResponse:
-        user = await self.repository.user(membership["user_id"])
-        if user is None:
-            raise NotFoundException("Employee account not found")
-        return EmployeeResponse(
-            membership_id=str(membership["_id"]), user_id=str(membership["user_id"]),
-            full_name=user["full_name"], email=user["email"],
-            role=membership["role"], status=membership["status"],
-            joined_at=membership["created_at"],
-        )
-
-    async def list_employees(self, token: str, tenant_id: ObjectId,
-                             limit: int, offset: int) -> EmployeeDirectoryResponse:
-        await self._admin(token, tenant_id)
-        members, total = await self.repository.list_employees(tenant_id, limit, offset)
-        return EmployeeDirectoryResponse(
-            employees=[await self._serialize_employee(member) for member in members],
-            total=total, limit=limit, offset=offset,
-        )
-
-    async def get_employee(self, token: str, tenant_id: ObjectId,
-                           membership_id: ObjectId) -> EmployeeResponse:
-        await self._admin(token, tenant_id)
-        member = await self.repository.employee(tenant_id, membership_id)
-        if member is None:
-            raise NotFoundException("Employee not found")
-        return await self._serialize_employee(member)
-
-    async def set_employee_status(self, token: str, tenant_id: ObjectId,
-                                  membership_id: ObjectId,
-                                  body: EmployeeStatusUpdate) -> EmployeeResponse:
-        actor = await self._admin(token, tenant_id)
-        member = await self.repository.employee(tenant_id, membership_id)
-        if member is None:
-            raise NotFoundException("Employee not found")
-        if member["user_id"] == actor.user_id or member["role"] == "organization_admin":
-            raise ForbiddenException("Company admins cannot be suspended through employee management")
-        user = await self.repository.user(member["user_id"])
-        if user is None or user.get("is_active") is not True:
-            raise ConflictException("Employee account is inactive")
-        if member["status"] == body.status:
-            raise ConflictException("Employee already has the requested status")
-        updated = await self.repository.set_employee_status(
-            tenant_id, membership_id, member["status"], body.status,
-        )
-        if updated is None:
-            raise ConflictException("Employee status changed; retry")
         await self.audit.record(
-            AuditEvent.EMPLOYEE_SUSPENDED if body.status == "suspended"
-            else AuditEvent.EMPLOYEE_REACTIVATED,
-            actor_id=actor.user_id, target_id=member["user_id"], tenant_id=tenant_id,
+            AuditEvent.COMPANY_PROFILE_UPDATED,
+            actor_id=actor.user_id, target_id=tenant_id, tenant_id=tenant_id,
         )
-        return await self._serialize_employee(updated)
+        return self.profile(doc)

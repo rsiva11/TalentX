@@ -28,8 +28,6 @@ class AuditEvent(StrEnum):
     HR_INVITATION_RESENT = "hr.invitation.resent"
     HR_ACTIVATED = "hr.activated"
     COMPANY_PROFILE_UPDATED = "company.profile.updated"
-    EMPLOYEE_SUSPENDED = "company.employee.suspended"
-    EMPLOYEE_REACTIVATED = "company.employee.reactivated"
     SUPPORTER_INVITED = "supporter.invited"
     SUPPORTER_ACTIVATED = "supporter.activated"
     SUPPORT_TICKET_ANSWERED = "support.ticket.answered"
