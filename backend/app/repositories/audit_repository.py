@@ -48,6 +48,7 @@ class AuditEvent(StrEnum):
     HIRING_RECOMMENDED = "hiring.recommended"
     HIRING_APPROVED = "hiring.approved"
     HIRING_DECLINED = "hiring.declined"
+    NOTIFICATION_READ = "notification.read"
     SUPPORTER_INVITED = "supporter.invited"
     SUPPORTER_ACTIVATED = "supporter.activated"
     SUPPORT_TICKET_ANSWERED = "support.ticket.answered"

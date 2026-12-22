@@ -12,6 +12,7 @@ from app.schemas.application_schema import (ApplicationResponse, ApplicationSubm
 from app.security.jwt_manager import decode_access_token
 from app.security.tenant_context import resolve_tenant_context
 from app.security.rbac import Permission, OrganizationRole
+from app.services.notification_service import NotificationService
 
 
 class ApplicationService:
@@ -112,4 +113,11 @@ class ApplicationService:
             raise ConflictException("Application status changed; retry")
         await self.audit.record(AuditEvent.APPLICATION_STATUS_CHANGED, actor_id=actor.user_id,
                                 target_id=application_id, tenant_id=tenant_id)
+        await NotificationService(self.db).publish(
+            updated["candidate_id"], "application_status", "Application status updated",
+            "Your job application status is now " + body.status.value.replace("_", " ") + ".",
+            "application", application_id,
+            event_key="application_status:" + str(application_id) + ":" + body.status.value,
+            tenant_id=tenant_id,
+        )
         return ApplicationResponse.model_validate(updated)

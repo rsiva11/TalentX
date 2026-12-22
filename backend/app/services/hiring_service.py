@@ -14,6 +14,7 @@ from app.schemas.hiring_schema import (
 from app.security.jwt_manager import decode_access_token
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
+from app.services.notification_service import NotificationService
 
 
 class HiringService:
@@ -47,6 +48,11 @@ class HiringService:
             raise ConflictException("A hiring recommendation already exists for this application") from None
         await self.audit.record(AuditEvent.HIRING_RECOMMENDED, actor_id=actor.user_id,
                                 target_id=record["_id"], tenant_id=tenant_id)
+        await NotificationService(self.db).notify_admins(
+            tenant_id, "hiring_recommendation", "Hiring approval requested",
+            "An HR recruiter submitted a candidate hiring recommendation for review.",
+            "hiring", record["_id"], "hiring_recommendation:" + str(record["_id"]),
+        )
         return HiringReviewResponse.model_validate(record)
 
     async def list(self, token: str, tenant_id: ObjectId, status: HiringStatus | None,
@@ -90,6 +96,13 @@ class HiringService:
                  else AuditEvent.HIRING_DECLINED)
         await self.audit.record(event, actor_id=actor.user_id,
                                 target_id=hiring_id, tenant_id=tenant_id)
+        await NotificationService(self.db).publish(
+            updated["candidate_id"], "hiring_decision", "Hiring decision available",
+            "A final hiring decision is available for your job application.",
+            "application", updated["application_id"],
+            event_key="hiring_decision:" + str(updated["_id"]),
+            tenant_id=tenant_id,
+        )
         return HiringReviewResponse.model_validate(updated)
 
     async def candidate_decision(self, token: str,

@@ -219,6 +219,23 @@ async def hiring_approval_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def notification_indexes(database: AsyncDatabase) -> None:
+    """Recipient inbox ordering, unread filtering and idempotent domain events."""
+    notifications = database[CollectionName.NOTIFICATIONS.value]
+    await notifications.create_index(
+        [("recipient_id", ASCENDING), ("event_key", ASCENDING)],
+        name="uq_notification_recipient_event", unique=True,
+    )
+    await notifications.create_index(
+        [("recipient_id", ASCENDING), ("created_at", -1), ("_id", -1)],
+        name="ix_notification_recipient_recent",
+    )
+    await notifications.create_index(
+        [("recipient_id", ASCENDING), ("read_at", ASCENDING), ("created_at", -1)],
+        name="ix_notification_unread",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -250,6 +267,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0016_assessment_indexes", assessment_indexes),
     ("0017_interview_indexes", interview_indexes),
     ("0018_hiring_approval_indexes", hiring_approval_indexes),
+    ("0019_notification_indexes", notification_indexes),
 )
 
 

@@ -16,6 +16,7 @@ from app.security.jwt_manager import decode_access_token
 from app.security.password_manager import hash_password
 from app.security.rbac import Permission, PlatformRole
 from app.services.email_service import send_supporter_invitation
+from app.services.notification_service import NotificationService
 
 
 class SupportService:
@@ -101,6 +102,10 @@ class SupportService:
             "message": message.strip(), "reply": None, "status": "open",
             "created_at": now, "updated_at": now,
         })
+        await NotificationService(self.db).notify_supporters(
+            "New candidate support ticket", "A candidate opened a support request.",
+            result.inserted_id,
+        )
         return SupportTicketResponse(ticket_id=str(result.inserted_id), status="open",
                                      subject=subject.strip(), message=message.strip())
 
@@ -142,4 +147,10 @@ class SupportService:
         if not doc:
             raise NotFoundException("Open support ticket not found")
         await self.audit.record(AuditEvent.SUPPORT_TICKET_ANSWERED, actor_id=supporter_id, target_id=ObjectId(ticket_id))
+        await NotificationService(self.db).publish(
+            doc["candidate_id"], "support_reply", "Support ticket answered",
+            "TalentX support replied to your ticket.",
+            "support_ticket", ObjectId(ticket_id),
+            event_key="support_reply:" + ticket_id,
+        )
         return self._as_ticket(doc)

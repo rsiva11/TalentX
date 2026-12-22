@@ -18,6 +18,7 @@ from app.security.jwt_manager import decode_access_token
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
 from app.services.email_service import send_interview_invitation
+from app.services.notification_service import NotificationService
 
 WINDOW = timedelta(hours=24)
 
@@ -111,6 +112,13 @@ class InterviewService:
             raise ConflictException("Interview invitation could not be activated")
         await self.audit.record(AuditEvent.INTERVIEW_INVITED, actor_id=actor.user_id,
                                 target_id=activated["_id"], tenant_id=tenant_id)
+        await NotificationService(self.db).publish(
+            app["candidate_id"], "interview_invitation", "Interview invitation",
+            "An interview has been scheduled. Open My Interviews to see its time and 24-hour deadline.",
+            "interview", activated["_id"],
+            event_key="interview_invitation:" + str(activated["_id"]),
+            tenant_id=tenant_id,
+        )
         return self.view(activated)
 
     async def _candidate_doc(self, owner: ObjectId, interview_id: ObjectId) -> dict:
