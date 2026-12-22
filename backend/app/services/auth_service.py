@@ -55,6 +55,7 @@ class AuthService:
             await self.audit.record(AuditEvent.LOGIN_FAILED, subject_digest=digest)
             raise UnauthorizedException("Invalid email or password")
         access, refresh, expires_in = await self.refresh_sessions.create(user["_id"], user.get("password_version", 0))
+        await self.redis.delete(key)
         await self.audit.record(AuditEvent.LOGIN_SUCCEEDED, actor_id=user["_id"])
         return AccessTokenResponse(
             access_token=access, refresh_token=refresh, expires_in=expires_in,

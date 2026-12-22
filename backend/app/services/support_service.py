@@ -9,6 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
 from app.database.collections import CollectionName
+from app.repositories.audit_repository import AuditRepository, AuditEvent
 from app.schemas.support_schema import SupportTicketResponse, SupportQueueItem
 from app.security.authorization import require_platform_permission_for_user
 from app.security.jwt_manager import decode_access_token
@@ -23,6 +24,7 @@ class SupportService:
         self.users = db[CollectionName.USERS.value]
         self.invites = db[CollectionName.INVITATIONS.value]
         self.tickets = db[CollectionName.SUPPORT_QUERIES.value]
+        self.audit = AuditRepository(db)
 
     async def invite(self, access_token: str, email: str, name: str) -> None:
         admin = await require_platform_permission_for_user(self.db, access_token, Permission.SUPPORTERS_INVITE)
@@ -52,6 +54,7 @@ class SupportService:
                 {"$set": {"status": "revoked", "updated_at": datetime.now(timezone.utc)}},
             )
             raise
+        await self.audit.record(AuditEvent.SUPPORTER_INVITED, actor_id=admin, target_id=doc.inserted_id)
 
     async def activate(self, token: str, password: str) -> None:
         digest = hashlib.sha256(token.encode()).hexdigest()
@@ -84,6 +87,7 @@ class SupportService:
                 await session.with_transaction(commit)
         except DuplicateKeyError:
             raise ConflictException("Account already registered") from None
+        await self.audit.record(AuditEvent.SUPPORTER_ACTIVATED)
 
     async def open_ticket(self, access_token: str, subject: str, message: str) -> SupportTicketResponse:
         candidate_id = decode_access_token(access_token)
@@ -137,4 +141,5 @@ class SupportService:
         )
         if not doc:
             raise NotFoundException("Open support ticket not found")
+        await self.audit.record(AuditEvent.SUPPORT_TICKET_ANSWERED, actor_id=supporter_id, target_id=ObjectId(ticket_id))
         return self._as_ticket(doc)

@@ -11,6 +11,7 @@ from app.core.exceptions import (
     BadRequestException, ConflictException, ForbiddenException, NotFoundException,
 )
 from app.database.collections import CollectionName
+from app.repositories.audit_repository import AuditRepository, AuditEvent
 from app.schemas.organization_schema import (
     OrganizationAdminActivationResponse, OrganizationApplicationResponse,
     OrganizationApplyRequest, OrganizationReviewResponse, PendingOrganizationResponse,
@@ -33,6 +34,7 @@ class OrganizationService:
         self.organizations = db[CollectionName.ORGANIZATIONS.value]
         self.users = db[CollectionName.USERS.value]
         self.invitations = db[CollectionName.INVITATIONS.value]
+        self.audit = AuditRepository(db)
 
     async def apply(self, request: OrganizationApplyRequest) -> OrganizationApplicationResponse:
         email = str(request.admin_email).strip().lower()
@@ -78,6 +80,7 @@ class OrganizationService:
             )
             if claimed.modified_count != 1:
                 raise ConflictException("Organization review was updated; retry")
+            await self.audit.record(AuditEvent.ORGANIZATION_APPROVED, actor_id=admin_id, target_id=organization_id)
         elif doc["status"] != "approved":
             raise ConflictException("Organization status is invalid")
 
@@ -112,6 +115,7 @@ class OrganizationService:
                 {"$set": {"status": "revoked", "updated_at": datetime.now(timezone.utc)}},
             )
             raise
+        await self.audit.record(AuditEvent.ADMIN_INVITATION_SENT, actor_id=admin_id, target_id=organization_id)
         return OrganizationReviewResponse(
             organization_id=str(organization_id), status="approved", notification_sent=True,
         )
@@ -144,6 +148,7 @@ class OrganizationService:
         )
         if not doc:
             raise ConflictException("Pending organization application not found")
+        await self.audit.record(AuditEvent.ORGANIZATION_REJECTED, actor_id=admin_id, target_id=organization_id)
         # Persist rejection even if notification cannot be delivered.
         await send_organization_rejection(
             doc["admin_email"], organization_name=doc["name"], reason=reason.strip(),
@@ -198,4 +203,5 @@ class OrganizationService:
                 await session.with_transaction(commit)
         except DuplicateKeyError:
             raise ConflictException("Admin already activated") from None
+        await self.audit.record(AuditEvent.ORGANIZATION_ADMIN_ACTIVATED, actor_id=user_id, target_id=tenant_id)
         return OrganizationAdminActivationResponse(organization_id=str(tenant_id))

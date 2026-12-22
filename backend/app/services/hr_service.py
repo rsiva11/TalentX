@@ -9,6 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException
 from app.database.collections import CollectionName
+from app.repositories.audit_repository import AuditRepository, AuditEvent
 from app.repositories.invitation_repository import InvitationRepository
 from app.schemas.hr_schema import HRActivationResponse, HRInviteResponse, HRInvitationInfo, HRInvitationActionResponse
 from app.security.password_manager import hash_password
@@ -23,6 +24,7 @@ class HRService:
     def __init__(self, database: AsyncDatabase):
         self.db = database
         self.invites = InvitationRepository(database)
+        self.audit = AuditRepository(database)
 
     async def invite(self, *, token: str, tenant_id: ObjectId, email: str) -> HRInviteResponse:
         context = await resolve_tenant_context(
@@ -59,6 +61,7 @@ class HRService:
         except BaseException:
             await self.invites.revoke(invite_id, tenant_id)
             raise
+        await self.audit.record(AuditEvent.HR_INVITATION_SENT, actor_id=context.user_id, target_id=invite_id, tenant_id=tenant_id)
         return HRInviteResponse()
 
     async def _admin(self, token: str, tenant_id: ObjectId):
@@ -89,10 +92,11 @@ class HRService:
     async def revoke_invitation(
         self, *, token: str, tenant_id: ObjectId, invitation_id: ObjectId,
     ) -> HRInvitationActionResponse:
-        await self._admin(token, tenant_id)
+        context = await self._admin(token, tenant_id)
         revoked = await self.invites.revoke(invitation_id, tenant_id)
         if not revoked:
             raise ConflictException("Pending HR invitation not found")
+        await self.audit.record(AuditEvent.HR_INVITATION_REVOKED, actor_id=context.user_id, target_id=invitation_id, tenant_id=tenant_id)
         return HRInvitationActionResponse(invitation_id=str(invitation_id), status="revoked")
 
     async def resend_invitation(
@@ -137,6 +141,7 @@ class HRService:
         except BaseException:
             await self.invites.revoke(created, tenant_id)
             raise
+        await self.audit.record(AuditEvent.HR_INVITATION_RESENT, actor_id=context.user_id, target_id=created, tenant_id=tenant_id)
         return HRInvitationActionResponse(invitation_id=str(created), status="invited")
 
     async def activate(self, *, token: str, full_name: str, password: str) -> HRActivationResponse:
@@ -179,4 +184,5 @@ class HRService:
                 await session.with_transaction(apply)
         except DuplicateKeyError:
             raise ConflictException("Account already registered or invitation used") from None
+        await self.audit.record(AuditEvent.HR_ACTIVATED, actor_id=user_id, tenant_id=tenant_id)
         return HRActivationResponse(tenant_id=str(tenant_id))

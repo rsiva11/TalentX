@@ -19,6 +19,17 @@ class AuditEvent(StrEnum):
     SESSION_REVOKED = "auth.session.revoked"
     PASSWORD_RESET_REQUESTED = "auth.password_reset.requested"
     PASSWORD_RESET_COMPLETED = "auth.password_reset.completed"
+    ORGANIZATION_APPROVED = "organization.approved"
+    ORGANIZATION_REJECTED = "organization.rejected"
+    ADMIN_INVITATION_SENT = "organization.admin_invitation.sent"
+    ORGANIZATION_ADMIN_ACTIVATED = "organization.admin.activated"
+    HR_INVITATION_SENT = "hr.invitation.sent"
+    HR_INVITATION_REVOKED = "hr.invitation.revoked"
+    HR_INVITATION_RESENT = "hr.invitation.resent"
+    HR_ACTIVATED = "hr.activated"
+    SUPPORTER_INVITED = "supporter.invited"
+    SUPPORTER_ACTIVATED = "supporter.activated"
+    SUPPORT_TICKET_ANSWERED = "support.ticket.answered"
 
 
 class AuditRepository:
@@ -28,12 +39,16 @@ class AuditRepository:
     async def record(
         self, event: AuditEvent, *, actor_id: ObjectId | None = None,
         subject_digest: str | None = None,
+        target_id: ObjectId | None = None,
+        tenant_id: ObjectId | None = None,
     ) -> None:
         # Whitelisted schema: no caller-controlled metadata/secret fields.
         await self.collection.insert_one({
             "event": event.value,
             "actor_id": actor_id,
             "subject_digest": subject_digest,
+            "target_id": target_id,
+            "tenant_id": tenant_id,
             "occurred_at": datetime.now(timezone.utc),
         })
 
@@ -41,6 +56,7 @@ class AuditRepository:
         if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
             raise ValueError("Invalid audit page")
         cursor = self.collection.find(
-            {}, projection={"event": 1, "actor_id": 1, "occurred_at": 1},
+            {}, projection={"event": 1, "actor_id": 1, "target_id": 1,
+                           "tenant_id": 1, "occurred_at": 1},
         ).sort([("occurred_at", -1), ("_id", -1)]).skip(offset).limit(limit)
         return await cursor.to_list(length=limit)

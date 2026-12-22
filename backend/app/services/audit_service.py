@@ -20,6 +20,8 @@ class AuditService:
             SecurityAuditItem(
                 id=str(doc["_id"]), event=doc["event"],
                 actor_id=str(doc["actor_id"]) if doc.get("actor_id") else None,
+                target_id=str(doc["target_id"]) if doc.get("target_id") else None,
+                tenant_id=str(doc["tenant_id"]) if doc.get("tenant_id") else None,
                 occurred_at=doc["occurred_at"],
             ) for doc in docs
         ]

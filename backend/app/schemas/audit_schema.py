@@ -8,4 +8,6 @@ class SecurityAuditItem(BaseResponse):
     id: ObjectIdString
     event: str = Field(max_length=80)
     actor_id: ObjectIdString | None = None
+    target_id: ObjectIdString | None = None
+    tenant_id: ObjectIdString | None = None
     occurred_at: datetime
