@@ -18,6 +18,7 @@ from app.api.v1.routes.application_routes import router as application_router
 from app.api.v1.routes.resume_routes import router as resume_router
 from app.api.v1.routes.ats_routes import router as ats_router
 from app.api.v1.routes.resume_builder_routes import router as resume_builder_router
+from app.api.v1.routes.assessment_routes import router as assessment_router
 
 api_router = APIRouter()
 
@@ -36,3 +37,4 @@ api_router.include_router(application_router)
 api_router.include_router(resume_router)
 api_router.include_router(ats_router)
 api_router.include_router(resume_builder_router)
+api_router.include_router(assessment_router)
