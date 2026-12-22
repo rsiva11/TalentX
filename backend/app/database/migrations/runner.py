@@ -201,6 +201,24 @@ async def interview_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def hiring_approval_indexes(database: AsyncDatabase) -> None:
+    """Single recommendation per application, tenant-first approval queues."""
+    hiring = database[CollectionName.HIRING.value]
+    await hiring.create_index(
+        [("tenant_id", ASCENDING), ("application_id", ASCENDING)],
+        unique=True, name="uq_hiring_tenant_application",
+    )
+    await hiring.create_index(
+        [("tenant_id", ASCENDING), ("status", ASCENDING),
+         ("recommended_at", -1), ("_id", -1)],
+        name="ix_hiring_tenant_status_queue",
+    )
+    await hiring.create_index(
+        [("candidate_id", ASCENDING), ("application_id", ASCENDING)],
+        name="ix_hiring_candidate_application",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -231,6 +249,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0015_resume_builder_indexes", resume_builder_indexes),
     ("0016_assessment_indexes", assessment_indexes),
     ("0017_interview_indexes", interview_indexes),
+    ("0018_hiring_approval_indexes", hiring_approval_indexes),
 )
 
 
