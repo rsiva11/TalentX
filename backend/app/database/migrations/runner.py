@@ -129,6 +129,20 @@ async def application_submission_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def application_status_indexes(database: AsyncDatabase) -> None:
+    """Tenant-first review and status tracking indexes."""
+    await database[CollectionName.APPLICATIONS.value].create_index(
+        [("tenant_id", ASCENDING), ("status", ASCENDING),
+         ("submitted_at", -1), ("_id", -1)],
+        name="ix_application_tenant_status_recent",
+    )
+    await database[CollectionName.APPLICATIONS.value].create_index(
+        [("tenant_id", ASCENDING), ("job_id", ASCENDING),
+         ("submitted_at", -1), ("_id", -1)],
+        name="ix_application_tenant_job_recent",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -154,6 +168,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0010_job_lifecycle_indexes", job_lifecycle_indexes),
     ("0011_published_job_search_indexes", published_job_search_indexes),
     ("0012_application_submission_indexes", application_submission_indexes),
+    ("0013_application_status_indexes", application_status_indexes),
 )
 
 

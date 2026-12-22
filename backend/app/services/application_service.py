@@ -7,12 +7,16 @@ from app.core.exceptions import ConflictException, ForbiddenException, NotFoundE
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.user_repository import UserRepository
-from app.schemas.application_schema import ApplicationResponse, ApplicationSubmit, MyApplicationsResponse
+from app.schemas.application_schema import (ApplicationResponse, ApplicationSubmit, MyApplicationsResponse,
+    ApplicationStatus, ApplicationStatusChange)
 from app.security.jwt_manager import decode_access_token
+from app.security.tenant_context import resolve_tenant_context
+from app.security.rbac import Permission, OrganizationRole
 
 
 class ApplicationService:
     def __init__(self, db: AsyncDatabase):
+        self.db = db
         self.repository = ApplicationRepository(db)
         self.users = UserRepository(db)
         self.audit = AuditRepository(db)
@@ -58,3 +62,54 @@ class ApplicationService:
         if doc is None:
             raise NotFoundException("Application not found")
         return ApplicationResponse.model_validate(doc)
+
+    async def organization_applications(self, token: str, tenant_id: ObjectId,
+                                        job_id: ObjectId | None, status: ApplicationStatus | None,
+                                        limit: int, offset: int) -> MyApplicationsResponse:
+        await resolve_tenant_context(self.db, token, tenant_id,
+                                     permission=Permission.APPLICATIONS_REVIEW)
+        docs, count = await self.repository.list_for_organization(
+            tenant_id, job_id, status.value if status is not None else None, limit, offset,
+        )
+        return MyApplicationsResponse(
+            applications=[ApplicationResponse.model_validate(doc) for doc in docs],
+            total=count, limit=limit, offset=offset,
+        )
+
+    async def organization_application(self, token: str, tenant_id: ObjectId,
+                                       application_id: ObjectId) -> ApplicationResponse:
+        await resolve_tenant_context(self.db, token, tenant_id,
+                                     permission=Permission.APPLICATIONS_REVIEW)
+        doc = await self.repository.get_for_organization(tenant_id, application_id)
+        if doc is None:
+            raise NotFoundException("Application not found")
+        return ApplicationResponse.model_validate(doc)
+
+    async def update_status(self, token: str, tenant_id: ObjectId,
+                            application_id: ObjectId, body: ApplicationStatusChange) -> ApplicationResponse:
+        actor = await resolve_tenant_context(
+            self.db, token, tenant_id,
+            permission=Permission.APPLICATIONS_REVIEW,
+        )
+        if actor.role != OrganizationRole.RECRUITER:
+            raise ForbiddenException("Only assigned HR recruiters may update application status")
+        doc = await self.repository.get_for_organization(tenant_id, application_id)
+        if doc is None:
+            raise NotFoundException("Application not found")
+        allowed = {
+            ApplicationStatus.SUBMITTED: {ApplicationStatus.UNDER_REVIEW, ApplicationStatus.REJECTED},
+            ApplicationStatus.UNDER_REVIEW: {ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED},
+            ApplicationStatus.SHORTLISTED: {ApplicationStatus.REJECTED},
+            ApplicationStatus.REJECTED: set(),
+        }
+        prior = ApplicationStatus(doc["status"])
+        if body.status not in allowed[prior]:
+            raise ConflictException("Invalid application status transition")
+        updated = await self.repository.change_status(
+            tenant_id, application_id, prior.value, body.status.value,
+        )
+        if updated is None:
+            raise ConflictException("Application status changed; retry")
+        await self.audit.record(AuditEvent.APPLICATION_STATUS_CHANGED, actor_id=actor.user_id,
+                                target_id=application_id, tenant_id=tenant_id)
+        return ApplicationResponse.model_validate(updated)

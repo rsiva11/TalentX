@@ -1,6 +1,8 @@
 """Candidate job submission contracts. Applicant identity is server-owned."""
 from datetime import datetime
-from typing import Literal
+from enum import StrEnum
+
+from pydantic import BaseModel
 
 from pydantic import Field, field_validator
 
@@ -16,11 +18,28 @@ class ApplicationSubmit(BaseRequest):
         return value.strip()
 
 
+class ApplicationStatus(StrEnum):
+    SUBMITTED = "submitted"
+    UNDER_REVIEW = "under_review"
+    SHORTLISTED = "shortlisted"
+    REJECTED = "rejected"
+
+
+class ApplicationStatusChange(BaseRequest):
+    status: ApplicationStatus
+
+
+class ApplicationStatusEvent(BaseModel):
+    status: ApplicationStatus
+    changed_at: datetime
+
+
 class ApplicationResponse(TenantDocumentResponse):
     job_id: ObjectIdString
     candidate_id: ObjectIdString
     job_title: str
-    status: Literal["submitted"] = "submitted"
+    status: ApplicationStatus
+    status_history: list[ApplicationStatusEvent] = Field(default_factory=list)
     cover_letter: str
     submitted_at: datetime
 

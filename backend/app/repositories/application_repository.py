@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
+from pymongo import ReturnDocument
 
 from app.database.collections import CollectionName
 
@@ -30,6 +31,7 @@ class ApplicationRepository:
             "candidate_id": candidate_id, "job_title": job["title"],
             "status": "submitted", "cover_letter": cover_letter,
             "submitted_at": now, "created_at": now, "updated_at": now,
+            "status_history": [{"status": "submitted", "changed_at": now}],
         }
         result = await self.collection.insert_one(document)
         document["_id"] = result.inserted_id
@@ -49,3 +51,31 @@ class ApplicationRepository:
         return await self.collection.find_one({
             "_id": application_id, "candidate_id": candidate_id,
         })
+
+    async def list_for_organization(self, tenant_id: ObjectId, job_id: ObjectId | None,
+                                    status: str | None, limit: int, offset: int) -> tuple[list[dict], int]:
+        query: dict = {"tenant_id": tenant_id}
+        if job_id is not None:
+            query["job_id"] = job_id
+        if status is not None:
+            query["status"] = status
+        count = await self.collection.count_documents(query)
+        docs = await self.collection.find(query).sort(
+            [("submitted_at", -1), ("_id", -1)]
+        ).skip(offset).limit(limit).to_list(length=limit)
+        return docs, count
+
+    async def get_for_organization(self, tenant_id: ObjectId, application_id: ObjectId) -> dict | None:
+        return await self.collection.find_one({
+            "_id": application_id, "tenant_id": tenant_id,
+        })
+
+    async def change_status(self, tenant_id: ObjectId, application_id: ObjectId,
+                            from_status: str, to_status: str) -> dict | None:
+        now = datetime.now(timezone.utc)
+        return await self.collection.find_one_and_update(
+            {"_id": application_id, "tenant_id": tenant_id, "status": from_status},
+            {"$set": {"status": to_status, "updated_at": now},
+             "$push": {"status_history": {"status": to_status, "changed_at": now}}},
+            return_document=ReturnDocument.AFTER,
+        )
