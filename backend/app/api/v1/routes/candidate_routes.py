@@ -37,7 +37,7 @@ async def verify_email(request: CandidateVerifyOTPRequest, controller: Candidate
     return await controller.verify(request)
 
 
-from fastapi import Response
+from fastapi import Response, File, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.exceptions import UnauthorizedException
 from app.controllers.candidate_controller import CandidateProfileController
@@ -86,3 +86,25 @@ async def update_profile(body: CandidateProfileUpdate, token: ProfileToken, cont
 async def delete_profile(token: ProfileToken, controller: ProfileController):
     await controller.delete(token)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.put("/profile/picture", response_model=SuccessResponse[CandidateProfileResponse])
+async def upload_profile_picture(token: ProfileToken, db: MongoDBDependency,
+                                 file: UploadFile = File(...)):
+    result = await CandidateProfileService(db).upload_picture(token, file)
+    from app.utils.responses import success_response
+    return success_response(result, "Profile picture updated")
+
+
+@router.get("/profile/picture")
+async def get_profile_picture(token: ProfileToken, db: MongoDBDependency):
+    data, content_type = await CandidateProfileService(db).get_picture(token)
+    return Response(content=data, media_type=content_type, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.delete("/profile/picture", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_profile_picture(token: ProfileToken, db: MongoDBDependency):
+    await CandidateProfileService(db).delete_picture(token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+

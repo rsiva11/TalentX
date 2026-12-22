@@ -36,6 +36,8 @@ class AuditEvent(StrEnum):
     APPLICATION_STATUS_CHANGED = "application.status.changed"
     RESUME_UPLOADED = "resume.uploaded"
     RESUME_DELETED = "resume.deleted"
+    CANDIDATE_PICTURE_UPDATED = "candidate.picture.updated"
+    CANDIDATE_PICTURE_DELETED = "candidate.picture.deleted"
     SUPPORTER_INVITED = "supporter.invited"
     SUPPORTER_ACTIVATED = "supporter.activated"
     SUPPORT_TICKET_ANSWERED = "support.ticket.answered"

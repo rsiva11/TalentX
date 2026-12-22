@@ -28,6 +28,21 @@ class CandidateRepository:
             return_document=ReturnDocument.AFTER,
         )
 
+    async def set_picture(self, owner: ObjectId, picture_id: ObjectId) -> dict | None:
+        return await self.collection.find_one_and_update(
+            {"_id": owner},
+            {"$set": {"profile_picture_id": picture_id, "updated_at": datetime.now(timezone.utc)}},
+            return_document=ReturnDocument.BEFORE,
+        )
+
+    async def clear_picture(self, owner: ObjectId) -> dict | None:
+        return await self.collection.find_one_and_update(
+            {"_id": owner, "profile_picture_id": {"$exists": True}},
+            {"$unset": {"profile_picture_id": ""},
+             "$set": {"updated_at": datetime.now(timezone.utc)}},
+            return_document=ReturnDocument.BEFORE,
+        )
+
     async def delete(self, owner: ObjectId) -> bool:
         result = await self.collection.delete_one({"_id": owner})
         return result.deleted_count == 1
