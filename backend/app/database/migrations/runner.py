@@ -143,6 +143,18 @@ async def application_status_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def candidate_resume_indexes(database: AsyncDatabase) -> None:
+    """Private candidate resume listing and scoped GridFS file discovery."""
+    await database[CollectionName.RESUMES.value].create_index(
+        [("candidate_id", ASCENDING), ("created_at", -1), ("_id", -1)],
+        name="ix_candidate_resumes_recent",
+    )
+    await database["candidate_resume_files.files"].create_index(
+        [("metadata.candidate_id", ASCENDING), ("uploadDate", -1)],
+        name="ix_candidate_resume_files_owner",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -169,6 +181,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0011_published_job_search_indexes", published_job_search_indexes),
     ("0012_application_submission_indexes", application_submission_indexes),
     ("0013_application_status_indexes", application_status_indexes),
+    ("0014_candidate_resume_indexes", candidate_resume_indexes),
 )
 
 
