@@ -96,8 +96,7 @@ class InterviewRepository:
     async def complete(self, tenant_id: ObjectId, interview_id: ObjectId,
                        actor_id: ObjectId, feedback: dict, now: datetime) -> dict | None:
         return await self.collection.find_one_and_update(
-            {"_id": interview_id, "tenant_id": tenant_id, "status": "checked_in",
-             "expires_at": {"$gt": now}},
+            {"_id": interview_id, "tenant_id": tenant_id, "status": "checked_in"},
             {"$set": {
                 "status": "completed", "completed_at": now, "updated_at": now,
                 "feedback": {**feedback, "reviewed_by": actor_id, "reviewed_at": now},

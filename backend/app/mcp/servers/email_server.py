@@ -138,12 +138,12 @@ async def send_interview_invitation(
         raise ValueError("Interview invitation is too long")
     return await _send_email(
         email, "TalentX - Interview invitation",
-        f"{organization_name} has invited you to interview for {job_title}.\\n\\n"
-        f"Scheduled start: {scheduled_at}\\n"
-        f"Interview link: {meeting_url}\\n"
-        f"Attend before: {expires_at} (24 hours after invitation).\\n\\n"
-        "Open TalentX, view your interview, and check in when your interview starts.\\n"
-        "If you need an alternative slot, contact the recruiter before the deadline.\\n",
+        f"{organization_name} has invited you to interview for {job_title}.\n\n"
+        f"Scheduled start: {scheduled_at}\n"
+        f"Interview link: {meeting_url}\n"
+        f"Attend before: {expires_at} (24 hours after invitation).\n\n"
+        "Open TalentX, view your interview, and check in when your interview starts.\n"
+        "If you need an alternative slot, contact the recruiter before the deadline.\n",
     )
 
 

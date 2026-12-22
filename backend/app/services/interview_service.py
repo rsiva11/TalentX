@@ -52,10 +52,17 @@ class InterviewService:
         return owner
 
     @staticmethod
-    def view(doc: dict) -> InterviewResponse:
+    def utc(value: datetime) -> datetime:
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+    @classmethod
+    def view(cls, doc: dict, *, candidate: bool = False) -> InterviewResponse:
         data = {**doc}
-        if data["status"] == "invited" and data["expires_at"] <= datetime.now(timezone.utc):
+        if data["status"] == "invited" and cls.utc(data["expires_at"]) <= datetime.now(timezone.utc):
             data["status"] = "missed"
+        if candidate:
+            # Internal recruiter evaluation is not candidate-facing.
+            data.pop("feedback", None)
         return InterviewResponse.model_validate(data)
 
     async def schedule(self, token: str, tenant_id: ObjectId,
@@ -85,17 +92,20 @@ class InterviewService:
             )
         except DuplicateKeyError:
             raise ConflictException("Interview invitation already exists for this application") from None
+        sent_at = datetime.now(timezone.utc)
+        if request.scheduled_at <= sent_at or request.scheduled_at >= sent_at + WINDOW:
+            await self.repo.remove_pending(pending["_id"])
+            raise ConflictException("Interview start must still fall within the 24-hour window")
         try:
             await send_interview_invitation(
                 email=candidate["email"], organization_name=org["name"],
                 job_title=app["job_title"], scheduled_at=request.scheduled_at.isoformat(),
                 meeting_url=str(request.meeting_url),
-                expires_at=(datetime.now(timezone.utc) + WINDOW).isoformat(),
+                expires_at=(sent_at + WINDOW).isoformat(),
             )
         except Exception:
             await self.repo.remove_pending(pending["_id"])
             raise
-        sent_at = datetime.now(timezone.utc)
         activated = await self.repo.activate(pending["_id"], sent_at)
         if activated is None:
             raise ConflictException("Interview invitation could not be activated")
@@ -112,12 +122,12 @@ class InterviewService:
     async def my_list(self, token: str, limit: int, offset: int) -> InterviewListResponse:
         owner = await self._candidate(token)
         items, total = await self.repo.candidate_list(owner, limit, offset)
-        return InterviewListResponse(interviews=[self.view(doc) for doc in items],
+        return InterviewListResponse(interviews=[self.view(doc, candidate=True) for doc in items],
                                      total=total, limit=limit, offset=offset)
 
     async def my_get(self, token: str, interview_id: ObjectId) -> InterviewResponse:
         owner = await self._candidate(token)
-        return self.view(await self._candidate_doc(owner, interview_id))
+        return self.view(await self._candidate_doc(owner, interview_id), candidate=True)
 
     async def check_in(self, token: str, interview_id: ObjectId) -> InterviewResponse:
         owner = await self._candidate(token)
@@ -125,9 +135,9 @@ class InterviewService:
         if doc["status"] != "invited":
             raise ConflictException("Interview cannot be checked into")
         now = datetime.now(timezone.utc)
-        if now < doc["scheduled_at"]:
+        if now < self.utc(doc["scheduled_at"]):
             raise ConflictException("Interview has not started")
-        if now >= doc["expires_at"]:
+        if now >= self.utc(doc["expires_at"]):
             await self.repo.mark_missed(interview_id, now)
             raise ConflictException("24-hour interview window has expired")
         updated = await self.repo.check_in(owner, interview_id, now)
@@ -135,7 +145,7 @@ class InterviewService:
             raise ConflictException("Interview check-in changed; retry")
         await self.audit.record(AuditEvent.INTERVIEW_CHECKED_IN, actor_id=owner,
                                 target_id=interview_id, tenant_id=doc["tenant_id"])
-        return self.view(updated)
+        return self.view(updated, candidate=True)
 
     async def organization_list(self, token: str, tenant_id: ObjectId,
                                 limit: int, offset: int) -> InterviewListResponse:
