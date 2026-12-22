@@ -35,3 +35,54 @@ async def register(request: CandidateRegistrationRequest, controller: CandidateC
 )
 async def verify_email(request: CandidateVerifyOTPRequest, controller: CandidateControllerDependency):
     return await controller.verify(request)
+
+
+from fastapi import Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from app.core.exceptions import UnauthorizedException
+from app.controllers.candidate_controller import CandidateProfileController
+from app.schemas.candidate_schema import (
+    CandidateProfileCreate, CandidateProfileResponse, CandidateProfileUpdate,
+)
+from app.services.candidate_profile_service import CandidateProfileService
+
+profile_bearer = HTTPBearer(auto_error=False)
+ProfileCredential = Annotated[HTTPAuthorizationCredentials | None, Depends(profile_bearer)]
+
+
+def profile_token(credentials: ProfileCredential) -> str:
+    if credentials is None:
+        raise UnauthorizedException()
+    return credentials.credentials
+
+
+ProfileToken = Annotated[str, Depends(profile_token)]
+
+
+def get_profile_controller(db: MongoDBDependency) -> CandidateProfileController:
+    return CandidateProfileController(CandidateProfileService(db))
+
+
+ProfileController = Annotated[CandidateProfileController, Depends(get_profile_controller)]
+
+
+@router.post("/profile", status_code=status.HTTP_201_CREATED,
+             response_model=SuccessResponse[CandidateProfileResponse])
+async def create_profile(body: CandidateProfileCreate, token: ProfileToken, controller: ProfileController):
+    return await controller.create(token, body)
+
+
+@router.get("/profile", response_model=SuccessResponse[CandidateProfileResponse])
+async def get_profile(token: ProfileToken, controller: ProfileController):
+    return await controller.get(token)
+
+
+@router.patch("/profile", response_model=SuccessResponse[CandidateProfileResponse])
+async def update_profile(body: CandidateProfileUpdate, token: ProfileToken, controller: ProfileController):
+    return await controller.update(token, body)
+
+
+@router.delete("/profile", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+async def delete_profile(token: ProfileToken, controller: ProfileController):
+    await controller.delete(token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
