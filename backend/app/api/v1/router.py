@@ -16,6 +16,8 @@ from app.api.v1.routes.job_routes import router as job_router
 from app.api.v1.routes.job_search_routes import router as job_search_router
 from app.api.v1.routes.application_routes import router as application_router
 from app.api.v1.routes.resume_routes import router as resume_router
+from app.api.v1.routes.ats_routes import router as ats_router
+from app.api.v1.routes.resume_builder_routes import router as resume_builder_router
 
 api_router = APIRouter()
 
@@ -32,3 +34,5 @@ api_router.include_router(job_router)
 api_router.include_router(job_search_router)
 api_router.include_router(application_router)
 api_router.include_router(resume_router)
+api_router.include_router(ats_router)
+api_router.include_router(resume_builder_router)

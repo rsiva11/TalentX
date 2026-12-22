@@ -1,0 +1,69 @@
+"""Candidate builder template selection, draft management and PDF/DOCX exports."""
+from typing import Annotated
+from urllib.parse import quote
+
+from bson import ObjectId
+from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.core.exceptions import BadRequestException, UnauthorizedException
+from app.dependencies import MongoDBDependency
+from app.schemas.response import SuccessResponse
+from app.schemas.resume_builder_schema import ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse
+from app.services.resume_builder_service import ResumeBuilderService
+from app.utils.responses import success_response
+
+router = APIRouter(prefix="/candidates/resume-builder", tags=["Resume Builder"])
+bearer = HTTPBearer(auto_error=False)
+
+
+def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> str:
+    if credentials is None:
+        raise UnauthorizedException()
+    return credentials.credentials
+
+
+Token = Annotated[str, Depends(token)]
+
+
+def oid(value: str) -> ObjectId:
+    if not ObjectId.is_valid(value):
+        raise BadRequestException("Invalid identifier")
+    return ObjectId(value)
+
+
+@router.get("/templates", response_model=SuccessResponse[list[ResumeTemplateResponse]])
+async def templates(access: Token, db: MongoDBDependency):
+    return success_response(await ResumeBuilderService(db).templates(access))
+
+
+@router.post("/drafts", status_code=status.HTTP_201_CREATED,
+             response_model=SuccessResponse[ResumeDraftResponse])
+async def create_draft(body: ResumeDraftSave, access: Token, db: MongoDBDependency):
+    return success_response(await ResumeBuilderService(db).save(access, body), "Resume draft created")
+
+
+@router.get("/drafts", response_model=SuccessResponse[list[ResumeDraftResponse]])
+async def list_drafts(access: Token, db: MongoDBDependency):
+    return success_response(await ResumeBuilderService(db).list(access))
+
+
+@router.get("/drafts/{draft_id}", response_model=SuccessResponse[ResumeDraftResponse])
+async def get_draft(draft_id: str, access: Token, db: MongoDBDependency):
+    return success_response(await ResumeBuilderService(db).get(access, oid(draft_id)))
+
+
+@router.put("/drafts/{draft_id}", response_model=SuccessResponse[ResumeDraftResponse])
+async def update_draft(draft_id: str, body: ResumeDraftSave, access: Token, db: MongoDBDependency):
+    return success_response(await ResumeBuilderService(db).save(access, body, oid(draft_id)),
+                            "Resume draft saved")
+
+
+@router.get("/drafts/{draft_id}/download")
+async def download_draft(draft_id: str, access: Token, db: MongoDBDependency,
+                         format: str = Query(default="pdf", pattern="^(pdf|docx)$")):
+    data, mime, filename = await ResumeBuilderService(db).export(access, oid(draft_id), format)
+    return Response(content=data, media_type=mime, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+    })

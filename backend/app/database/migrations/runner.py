@@ -155,6 +155,13 @@ async def candidate_resume_indexes(database: AsyncDatabase) -> None:
     )
 
 
+async def resume_builder_indexes(database: AsyncDatabase) -> None:
+    await database[CollectionName.RESUME_VERSIONS.value].create_index(
+        [("candidate_id", ASCENDING), ("updated_at", -1), ("_id", -1)],
+        name="ix_resume_drafts_by_candidate",
+    )
+
+
 async def auth_audit_indexes(database: AsyncDatabase) -> None:
     await database[CollectionName.AUDIT_LOGS.value].create_index(
         [("occurred_at", -1), ("_id", -1)], name="ix_auth_audit_recent",
@@ -182,6 +189,7 @@ MIGRATIONS: tuple[tuple[str, Callable[[AsyncDatabase], Awaitable[None]]], ...] =
     ("0012_application_submission_indexes", application_submission_indexes),
     ("0013_application_status_indexes", application_status_indexes),
     ("0014_candidate_resume_indexes", candidate_resume_indexes),
+    ("0015_resume_builder_indexes", resume_builder_indexes),
 )
 
 
