@@ -7,7 +7,7 @@ from app.inference.gateway import InferenceGateway
 from app.inference.model_manager import get_model_manager
 from app.inference.model_registry import model_registry
 from app.inference.providers.whisper_provider import WhisperProvider
-from app.inference.providers.kokoro_provider import PiperProvider
+from app.inference.providers.piper_provider import PiperProvider
 from app.schemas.inference_schema import (
     GenerationOutput, GenerationRequest, JSONExampleOutput, JSONExampleRequest,
     ModelCatalogItem,

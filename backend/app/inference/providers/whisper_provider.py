@@ -1,6 +1,7 @@
 """Local Whisper Base speech recognition; run through inference service limits."""
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+import os
 
 from app.inference.contracts import InferenceUnavailable
 
@@ -18,11 +19,20 @@ class WhisperProvider:
         if suffix not in ALLOWED_SUFFIXES:
             raise ValueError("Unsupported audio format")
         # ffmpeg executable is required by openai-whisper.
-        with NamedTemporaryFile(suffix=suffix) as handle:
-            handle.write(audio)
-            handle.flush()
+        # ffmpeg opens a second handle; Windows disallows that for a live
+        # NamedTemporaryFile. Close it before transcription and always unlink.
+        handle = NamedTemporaryFile(suffix=suffix, delete=False)
+        filename_on_disk = handle.name
+        try:
+            with handle:
+                handle.write(audio)
             model = self.loader.load("whisper")
-            result = model.transcribe(handle.name, fp16=self.loader._device() == "cuda")
+            result = model.transcribe(filename_on_disk, fp16=self.loader._device() == "cuda")
+        finally:
+            try:
+                os.unlink(filename_on_disk)
+            except FileNotFoundError:
+                pass
         text = result.get("text", "").strip()
         if not text:
             raise InferenceUnavailable("Speech was not recognized")

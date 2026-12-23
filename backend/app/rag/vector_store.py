@@ -40,6 +40,8 @@ class ChromaVectorStore:
                 name=self.settings.vector_index_name,
                 metadata={"hnsw:space": "cosine", "embedding_model": model_registry()["bge"].model_id},
             )
+            if (self._collection.metadata or {}).get("embedding_model") != model_registry()["bge"].model_id:
+                raise ValueError("Existing vector index uses an incompatible embedding model")
         return self._collection
 
     async def upsert(self, tenant_id: str, source_id: str, chunk_id: str, text: str) -> None:

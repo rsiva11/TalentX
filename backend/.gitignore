@@ -52,3 +52,9 @@ models_cache/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Phase 6 local model weights, vector index, and benchmark results
+.cache/huggingface/
+storage/models/
+storage/chromadb/
+benchmarks/results/
