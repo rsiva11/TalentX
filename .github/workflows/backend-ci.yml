@@ -1,0 +1,26 @@
+name: Backend Phase 5 static validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phase5-static:
+    name: Phase 5 syntax and API boundaries
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile backend Python files
+        run: python -m compileall -q app tests
+      - name: Validate Phase 5 endpoint contracts
+        run: python -m unittest discover -s tests -p "test_phase5_*.py" -v
