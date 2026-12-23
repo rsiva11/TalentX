@@ -11,11 +11,19 @@ from app.schemas.organization_schema import (
     OrganizationRejectRequest, OrganizationReviewResponse, PendingOrganizationResponse,
 )
 from app.schemas.response import SuccessResponse
+from app.controllers.platform_admin_controller import PlatformAdminController
 from app.services.organization_service import OrganizationService
 from app.utils.responses import success_response
 
 router = APIRouter(prefix="/platform/organizations", tags=["Platform Organization Review"])
 bearer = HTTPBearer(auto_error=False)
+
+def get_controller(db: MongoDBDependency) -> PlatformAdminController:
+    return PlatformAdminController(OrganizationService(db))
+
+
+Control = Annotated[PlatformAdminController, Depends(get_controller)]
+
 
 
 def authorization(credentials: HTTPAuthorizationCredentials | None) -> str:
@@ -32,10 +40,10 @@ def identifier(value: str) -> ObjectId:
 
 @router.get("/pending", response_model=SuccessResponse[list[PendingOrganizationResponse]])
 async def pending(
-    db: MongoDBDependency,
+    control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    items = await OrganizationService(db).pending(authorization(credentials))
+    items = await control.pending(authorization(credentials))
     return success_response(items)
 
 
@@ -43,10 +51,10 @@ async def pending(
              response_model=SuccessResponse[OrganizationReviewResponse])
 async def approve(
     organization_id: str,
-    db: MongoDBDependency,
+    control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await OrganizationService(db).approve(
+    item = await control.approve(
         authorization(credentials), identifier(organization_id),
     )
     return success_response(item, "Organization approved")
@@ -57,10 +65,10 @@ async def approve(
 async def reject(
     organization_id: str,
     body: OrganizationRejectRequest,
-    db: MongoDBDependency,
+    control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await OrganizationService(db).reject(
+    item = await control.reject(
         authorization(credentials), identifier(organization_id), body.reason,
     )
     return success_response(item, "Organization rejected")
@@ -70,10 +78,10 @@ async def reject(
              response_model=SuccessResponse[OrganizationReviewResponse])
 async def resend_admin_invitation(
     organization_id: str,
-    db: MongoDBDependency,
+    control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await OrganizationService(db).resend_admin_invitation(
+    item = await control.resend_admin_invitation(
         authorization(credentials), identifier(organization_id),
     )
     return success_response(item, "Company Admin setup invitation resent")
