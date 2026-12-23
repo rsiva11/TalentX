@@ -37,7 +37,14 @@ class InferenceGateway:
         if not prompt.strip() or len(prompt) > self.manager.settings.inference_max_input_chars:
             raise ValueError("Prompt is empty or exceeds configured character limit")
         initial = self.router.select(prompt, complexity=complexity)
-        secondary = fallback_for(initial, self.manager.settings.inference_fallback_enabled)
+        # Do not load Phi after SmolLM fails on a low-RAM GGUF host.
+        # Switching models requires unloading the previous model under a lock,
+        # but cross-model failover on a laptop still risks memory pressure.
+        gguf = getattr(self.manager.settings, "inference_runtime", "transformers") == "gguf"
+        secondary = fallback_for(
+            initial,
+            enabled=self.manager.settings.inference_fallback_enabled and not gguf,
+        )
         choices = [initial] + ([secondary] if secondary else [])
         started = perf_counter()
         attempts = 0
@@ -71,8 +78,11 @@ class InferenceGateway:
                         raise InferenceUnavailable(
                             "Model exhausted available memory; retries and fallback suppressed"
                         ) from exc
+                    if gguf and isinstance(exc, InferenceUnavailable):
+                        # Missing checkpoint, missing wheel or unsafe RAM is not transient.
+                        raise
                     errors.append(type(exc).__name__)
-                    if index < self.manager.settings.inference_max_retries:
+                    if index < (0 if gguf else self.manager.settings.inference_max_retries):
                         await backoff(index + 1)
         raise InferenceUnavailable(
             "Local inference unavailable on all configured models: " + ", ".join(errors)

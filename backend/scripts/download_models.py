@@ -37,14 +37,37 @@ def download_hf_snapshot(repo_id: str, cache: Path):
     )
 
 
+def download_gguf_model(spec, destination: Path) -> Path:
+    """Download exactly one pinned GGUF, avoiding Windows cache symlinks."""
+    from huggingface_hub import hf_hub_download
+
+    if not spec.gguf_repo or not spec.gguf_filename:
+        raise ValueError("Only allowlisted language checkpoints may be downloaded")
+    destination.mkdir(parents=True, exist_ok=True)
+    saved = Path(hf_hub_download(
+        repo_id=spec.gguf_repo,
+        filename=spec.gguf_filename,
+        local_dir=str(destination),
+    ))
+    if not saved.is_file() or saved.name != spec.gguf_filename:
+        raise RuntimeError("Hugging Face returned an unexpected GGUF checkpoint")
+    return saved
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", choices=list(model_registry()),
                         default=["smollm", "bge"])
+    parser.add_argument(
+        "--runtime", choices=["gguf", "transformers"], default=None,
+        help="Override the configured language-model runtime for downloading only",
+    )
     args = parser.parse_args()
     settings = get_settings()
     if settings.hf_hub_offline:
         parser.error("Disable HF_HUB_OFFLINE to fetch missing weights")
+    runtime = args.runtime or settings.inference_runtime
+    # Only required for Transformers checkpoints, BGE and Whisper.
     cache = prepare_cache(settings)
     for key in args.models:
         spec = model_registry()[key]
@@ -54,6 +77,11 @@ def main():
             import whisper
             print("Downloading Whisper base to", cache / "whisper")
             whisper.load_model("base", download_root=str(cache / "whisper"), device="cpu")
+        elif spec.kind == "causal_lm" and runtime == "gguf":
+            destination = settings.gguf_path / key
+            print("Downloading quantized Q4_K_M checkpoint", key, spec.gguf_repo, flush=True)
+            saved = download_gguf_model(spec, destination)
+            print("Saved at", saved, flush=True)
         else:
             print("Downloading required Transformers files for", key, spec.model_id, "into", cache)
             download_hf_snapshot(spec.model_id, cache)

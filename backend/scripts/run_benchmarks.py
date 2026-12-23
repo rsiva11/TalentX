@@ -52,9 +52,13 @@ def benchmark_model(key: str, iterations: int, max_new_tokens: int) -> dict:
 
     settings = get_settings()
     device = resolve_device(settings)
-    headroom = check_headroom(key, device)
+    headroom = check_headroom(key, device, runtime=settings.inference_runtime)
     loader = ModelLoader(settings)
-    print(f"[{key}] {device.upper()} memory check passed: {headroom}", flush=True)
+    print(
+        f"[{key}] {settings.inference_runtime} {device.upper()} "
+        f"memory check passed: {headroom}",
+        flush=True,
+    )
 
     # Cold model loading is measured separately. Failed loads are NOT retried.
     loading_started = perf_counter()
@@ -74,6 +78,7 @@ def benchmark_model(key: str, iterations: int, max_new_tokens: int) -> dict:
     elapsed = perf_counter() - started
     return {
         "status": "success",
+        "runtime": settings.inference_runtime,
         "runs": len(latencies),
         "load_seconds": load_seconds,
         "free_memory_at_start": headroom,

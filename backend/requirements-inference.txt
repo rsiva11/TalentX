@@ -11,3 +11,6 @@ piper-tts>=1.9,<2
 PyYAML>=6,<7
 Jinja2>=3.1,<4
 psutil>=6,<8
+# CPU GGUF (SmolLM2/Phi) uses llama-cpp-python; install a prebuilt
+# Windows CPU wheel separately to avoid compiling from source.
+# See docs/inference.md. The other packages above serve Whisper/BGE/Piper.

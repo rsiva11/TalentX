@@ -13,13 +13,21 @@ class InsufficientMemory(RuntimeError):
 
 # Available physical RAM (GiB), not total installed RAM.
 CPU_AVAILABLE_GIB = {"smollm": 10.0, "phi": 22.0}
+# Safety margins for 4-bit GGUF CPU models with a 1024-token context.
+# These are available-RAM gates, not quantized checkpoint file sizes.
+GGUF_CPU_AVAILABLE_GIB = {"smollm": 3.0, "phi": 4.75}
 GPU_FREE_GIB = {"smollm": 5.0, "phi": 10.0}
 
 
 def check_headroom(
     model: str, device: str, *, system_available_gib: float | None = None,
     gpu_free_gib: float | None = None,
+    runtime: str = "transformers",
 ) -> dict:
+    if runtime not in ("transformers", "gguf"):
+        raise ValueError("Unknown inference runtime")
+    if runtime == "gguf" and device != "cpu":
+        raise ValueError("The quantized laptop profile requires CPU")
     if model not in CPU_AVAILABLE_GIB:
         raise ValueError("Unknown benchmark model")
     if device not in {"cpu", "cuda"}:
@@ -33,14 +41,19 @@ def check_headroom(
             ) from exc
         system_available_gib = psutil.virtual_memory().available / (1024 ** 3)
     if device == "cpu":
-        required_gib = CPU_AVAILABLE_GIB[model]
+        required_gib = (
+            GGUF_CPU_AVAILABLE_GIB[model] if runtime == "gguf"
+            else CPU_AVAILABLE_GIB[model]
+        )
         if system_available_gib < required_gib:
             raise InsufficientMemory(
                 f"{model} CPU benchmark needs approximately {required_gib:g} GiB "
                 f"free physical RAM as a safety margin; only "
                 f"{system_available_gib:.1f} GiB is currently available. "
                 "Close other applications or use a better-provisioned machine. "
-                "For small-RAM devices consider a separately integrated quantized runtime."
+                "Close other applications or reduce other memory usage; "
+                "the check is a protective estimate, not a guarantee."
+
             )
     else:
         if system_available_gib < 3:

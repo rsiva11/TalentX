@@ -11,7 +11,11 @@ class ModelManager:
         self.settings = settings
         self.loader = ModelLoader(settings)
         self.policy = ExecutionPolicy(
-            max_concurrency=settings.inference_max_concurrency,
+            # A single quantized CPU model can handle one generation at a time.
+            max_concurrency=(
+                1 if settings.inference_runtime == "gguf"
+                else settings.inference_max_concurrency
+            ),
             timeout_seconds=settings.inference_timeout_seconds,
         )
 
