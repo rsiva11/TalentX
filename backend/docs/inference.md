@@ -64,6 +64,17 @@ python scripts/download_models.py --models phi
 python scripts/download_models.py --models whisper
 ```
 
+On Windows without Developer Mode, the download script uses a single worker
+to avoid a Hugging Face symlink detection race and can safely fall back to
+regular files. It downloads only Transformers/SentenceTransformers JSON,
+safetensors and tokenizer files, **not the optional ONNX exports**.
+This avoids an unnecessary multi-gigabyte ONNX download for SmolLM2.
+If you previously received `WinError 1314`, **do not delete the existing
+cache**: pull the fix and rerun the same download command. The Hub may
+reuse already-fetched blobs; it may copy data on disks without symlink support.
+Setting `HF_HUB_DISABLE_SYMLINKS_WARNING=1` merely hides the warning;
+it does not grant Windows symlink privileges.
+
 Phi is several GB; provision enough RAM/disk. To install Piper, follow the
 upstream Piper voice download instructions and place the corresponding
 `.onnx` + `.onnx.json` under `backend/storage/models/piper/`.

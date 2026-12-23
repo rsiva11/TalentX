@@ -28,6 +28,38 @@ class Output(BaseModel):
 
 
 class ModelAndPromptTests(unittest.TestCase):
+    def test_model_prefetch_limits_files_and_handles_windows_without_symlink_privileges(self):
+        # Verify the downloader's real AST so this test never contacts the Hub.
+        path = Path(__file__).resolve().parents[1] / "scripts" / "download_models.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        downloader = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "download_hf_snapshot"
+        )
+        snapshots = [
+            call for call in ast.walk(downloader)
+            if isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name)
+            and call.func.id == "snapshot_download"
+        ]
+        self.assertEqual(len(snapshots), 1)
+        keywords = {kw.arg: kw.value for kw in snapshots[0].keywords}
+        self.assertIn("allow_patterns", keywords)
+        self.assertIn("max_workers", keywords)
+        windows = keywords["max_workers"]
+        self.assertIsInstance(windows, ast.IfExp)
+        self.assertEqual(windows.body.value, 1)
+        self.assertEqual(windows.orelse.value, 4)
+        # Include model and tokenizer formats, exclude huge ONNX exports.
+        constant = next(n for n in tree.body if isinstance(n, ast.Assign)
+                        and any(isinstance(t, ast.Name) and t.id == "MODEL_ALLOW_PATTERNS"
+                                for t in n.targets))
+        patterns = ast.literal_eval(constant.value)
+        self.assertIn("*.safetensors", patterns)
+        self.assertIn("*.json", patterns)
+        self.assertNotIn("*.onnx", patterns)
+        self.assertNotIn("*.onnx_data", patterns)
+
     def test_registry_is_approved_models_only(self):
         registry = model_registry()
         self.assertEqual(set(registry), {"smollm", "phi", "whisper", "piper", "bge"})
