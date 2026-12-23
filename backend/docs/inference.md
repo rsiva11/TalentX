@@ -306,3 +306,26 @@ persistence, and checks that deleting A does not delete B. This does not touch
 MongoDB or the production Chroma index (`storage/chromadb`). Only run with at
 least 2 GiB physical RAM available. Real MongoDB-to-Chroma ingestion and live
 recruitment permissions still require separate end-to-end tests.
+
+### Step 62 — Whisper Base Windows speech-to-text smoke test
+
+The script uses **Windows System.Speech** to synthesize a short, generic English
+recruitment phrase into a temporary WAV. Whisper Base transcribes that WAV via
+TalentX's existing WhisperProvider and the installed ffmpeg. It checks a
+non-sensitive word rather than requiring exact punctuation or brand spelling.
+No microphone or personally identifying recordings are needed.
+
+```powershell
+cd D:\TalentX\backend
+ffmpeg -version
+python scripts/download_models.py --models whisper
+python scripts/check_whisper.py
+```
+
+If ffmpeg is missing, install a Windows ffmpeg executable and ensure its folder
+is on PATH; reopen the terminal. If Windows System.Speech is unavailable,
+supply a short WAV of someone speaking the word "recruitment":
+`python scripts/check_whisper.py --audio C:\path\sample.wav`.
+A 2 GiB free physical-memory preflight prevents loading Whisper when the
+laptop is already under heavy memory pressure. The script uses a temporary
+directory; it does not record from your microphone and does not load Ollama.
