@@ -11,7 +11,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.core.config import get_settings
 from app.inference.model_registry import model_registry
 from app.inference.providers.ollama_provider import APPROVED_OLLAMA_TAGS
 
@@ -65,6 +64,7 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", choices=list(APPROVED_OLLAMA_TAGS),
                         default=["smollm"])
     args = parser.parse_args()
+    from app.core.config import get_settings
     settings = get_settings()
     if settings.inference_runtime != "ollama":
         parser.error("Set INFERENCE_RUNTIME=ollama in backend/.env first")
