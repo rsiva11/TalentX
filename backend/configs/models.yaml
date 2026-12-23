@@ -6,12 +6,16 @@ models:
     tier: lightweight
     max_input_tokens: 2048
     max_new_tokens: 256
+    gguf_repo: HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF
+    gguf_filename: smollm2-1.7b-instruct-q4_k_m.gguf
   phi:
     id: microsoft/Phi-3.5-mini-instruct
     kind: causal_lm
     tier: complex
     max_input_tokens: 4096
     max_new_tokens: 384
+    gguf_repo: tensorblock/Phi-3.5-mini-instruct-GGUF
+    gguf_filename: Phi-3.5-mini-instruct-Q4_K_M.gguf
   whisper:
     id: base
     kind: speech_to_text

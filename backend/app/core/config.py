@@ -264,6 +264,18 @@ class Settings(BaseSettings):
         "cpu", "cuda", "auto"
     ] = "cpu"
 
+    # Default to memory-mapped 4-bit GGUF checkpoints on laptops.
+    # Set "transformers" only on a machine with sufficient RAM/VRAM.
+    inference_runtime: Literal["gguf", "transformers"] = "gguf"
+
+    inference_gguf_context_tokens: int = Field(default=1024, ge=512, le=2048)
+
+    inference_gguf_threads: int = Field(default=3, ge=1, le=16)
+
+    inference_gguf_batch_size: int = Field(default=64, ge=16, le=256)
+
+    gguf_directory: str = "storage/models/gguf"
+
     hf_home: str = ".cache/huggingface"
 
     hf_hub_offline: bool = False
@@ -510,6 +522,10 @@ class Settings(BaseSettings):
     @property
     def model_cache_path(self) -> Path:
         return BASE_DIR / self.hf_home
+
+    @property
+    def gguf_path(self) -> Path:
+        return BASE_DIR / self.gguf_directory
 
     @property
     def chromadb_path(self) -> Path:
