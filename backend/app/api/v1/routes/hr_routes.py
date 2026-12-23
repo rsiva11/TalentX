@@ -63,11 +63,11 @@ def _bearer(credentials: HTTPAuthorizationCredentials | None) -> str:
     response_model=SuccessResponse[list[HRInvitationInfo]],
 )
 async def list_hr_invitations(
-    tenant_id: str, db: MongoDBDependency,
+    tenant_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
     from app.utils.responses import success_response
-    result = await HRService(db).list_invitations(
+    result = await controller.list_invitations(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
     )
     return success_response(result, "Organization HR invitations retrieved")
@@ -78,11 +78,11 @@ async def list_hr_invitations(
     response_model=SuccessResponse[HRInvitationActionResponse],
 )
 async def revoke_hr_invitation(
-    tenant_id: str, invitation_id: str, db: MongoDBDependency,
+    tenant_id: str, invitation_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
     from app.utils.responses import success_response
-    result = await HRService(db).revoke_invitation(
+    result = await controller.revoke_invitation(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
         invitation_id=_oid(invitation_id),
     )
@@ -94,11 +94,11 @@ async def revoke_hr_invitation(
     response_model=SuccessResponse[HRInvitationActionResponse],
 )
 async def resend_hr_invitation(
-    tenant_id: str, invitation_id: str, db: MongoDBDependency,
+    tenant_id: str, invitation_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
     from app.utils.responses import success_response
-    result = await HRService(db).resend_invitation(
+    result = await controller.resend_invitation(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
         invitation_id=_oid(invitation_id),
     )

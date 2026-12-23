@@ -57,8 +57,8 @@ async def get_resume(resume_id: str, token: Token, control: Controller):
 
 
 @router.get("/{resume_id}/download")
-async def download_resume(resume_id: str, token: Token, db: MongoDBDependency):
-    data, media_type, filename = await ResumeService(db).download(token, oid(resume_id))
+async def download_resume(resume_id: str, token: Token, control: Controller):
+    data, media_type, filename = await control.download(token, oid(resume_id))
     return Response(
         content=data, media_type=media_type,
         headers={
@@ -70,6 +70,6 @@ async def download_resume(resume_id: str, token: Token, db: MongoDBDependency):
 
 
 @router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_resume(resume_id: str, token: Token, db: MongoDBDependency):
-    await ResumeService(db).delete(token, oid(resume_id))
+async def delete_resume(resume_id: str, token: Token, control: Controller):
+    await control.delete(token, oid(resume_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

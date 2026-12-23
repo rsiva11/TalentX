@@ -23,3 +23,12 @@ class HRController:
     async def activate(self, data: HRAcceptInviteRequest) -> SuccessResponse[HRActivationResponse]:
         result = await self.service.activate(token=data.token, full_name=data.full_name, password=data.password)
         return success_response(result, "HR account activated")
+
+async def list_invitations(self, *, token, tenant_id):
+        return await self.service.list_invitations(token=token, tenant_id=tenant_id)
+
+    async def revoke_invitation(self, *, token, tenant_id, invitation_id):
+        return await self.service.revoke_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id)
+
+    async def resend_invitation(self, *, token, tenant_id, invitation_id):
+        return await self.service.resend_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id)

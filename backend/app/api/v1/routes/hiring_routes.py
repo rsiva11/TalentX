@@ -47,7 +47,7 @@ Control = Annotated[HiringController, Depends(controller)]
              status_code=status.HTTP_201_CREATED)
 async def recommend_hiring(tenant_id: str, body: HiringRecommendationRequest,
                            token: Token, ctrl: Control):
-    return success_response(await ctrl.service.recommend(token, oid(tenant_id), body),
+    return success_response(await ctrl.recommend(token, oid(tenant_id), body),
                             "Hiring recommendation submitted for company approval")
 
 
@@ -57,7 +57,7 @@ async def list_recommendations(tenant_id: str, token: Token, ctrl: Control,
                                status_filter: HiringStatus | None = Query(default=None, alias="status"),
                                limit: int = Query(default=20, ge=1, le=100),
                                offset: int = Query(default=0, ge=0, le=10000)):
-    return success_response(await ctrl.service.list(
+    return success_response(await ctrl.list(
         token, oid(tenant_id), status_filter, limit, offset,
     ))
 
@@ -65,14 +65,14 @@ async def list_recommendations(tenant_id: str, token: Token, ctrl: Control,
 @router.get("/organizations/{tenant_id}/hiring/recommendations/{hiring_id}",
             response_model=SuccessResponse[HiringReviewResponse])
 async def get_recommendation(tenant_id: str, hiring_id: str, token: Token, ctrl: Control):
-    return success_response(await ctrl.service.get(token, oid(tenant_id), oid(hiring_id)))
+    return success_response(await ctrl.get(token, oid(tenant_id), oid(hiring_id)))
 
 
 @router.post("/organizations/{tenant_id}/hiring/recommendations/{hiring_id}/decision",
              response_model=SuccessResponse[HiringReviewResponse])
 async def decide_hiring(tenant_id: str, hiring_id: str, body: HiringDecisionRequest,
                         token: Token, ctrl: Control):
-    return success_response(await ctrl.service.decide(
+    return success_response(await ctrl.decide(
         token, oid(tenant_id), oid(hiring_id), body,
     ), "Company hiring decision recorded")
 
@@ -80,6 +80,6 @@ async def decide_hiring(tenant_id: str, hiring_id: str, body: HiringDecisionRequ
 @router.get("/applications/me/{application_id}/hiring-decision",
             response_model=SuccessResponse[HiringCandidateResponse])
 async def my_hiring_decision(application_id: str, token: Token, ctrl: Control):
-    return success_response(await ctrl.service.candidate_decision(
+    return success_response(await ctrl.candidate_decision(
         token, oid(application_id),
     ))

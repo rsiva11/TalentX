@@ -20,3 +20,6 @@ class ResumeController:
 
     async def delete(self, token: str, resume_id: ObjectId):
         await self.service.delete(token, resume_id)
+
+async def download(self, token: str, resume_id: ObjectId):
+        return await self.service.download(token, resume_id)

@@ -35,3 +35,6 @@ class NotificationListResponse(BaseResponse):
     unread_count: int
     limit: int
     offset: int
+
+class ReadAllResponse(BaseResponse):
+    marked_read: int
