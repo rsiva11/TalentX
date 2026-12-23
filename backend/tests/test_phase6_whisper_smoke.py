@@ -45,8 +45,11 @@ class WhisperSmokeTests(unittest.TestCase):
             module.Path, "is_file", return_value=True
         ), patch.dict(module.os.environ, {"WINDIR": r"C:\\Windows"}):
             resolved = module.locate_windows_powershell()
-        self.assertTrue(resolved.endswith("WindowsPowerShell/v1.0/powershell.exe")
-                        or resolved.endswith(r"WindowsPowerShell\\v1.0\\powershell.exe"))
+        from pathlib import PureWindowsPath
+        self.assertEqual(
+            tuple(part.lower() for part in PureWindowsPath(resolved).parts[-3:]),
+            ("windowspowershell", "v1.0", "powershell.exe"),
+        )
 
     def test_wav_path_passed_as_environment_variable_not_shell_interpolation(self):
         path = Path(__file__).resolve().parents[1] / "scripts" / "check_whisper.py"
