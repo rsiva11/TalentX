@@ -16,6 +16,7 @@ from app.inference.gateway import InferenceGateway
 from app.inference.model_registry import model_registry
 from app.inference.model_router import ModelRouter
 from app.inference.quality.output_validator import json_instruction, parse_json_response
+from app.inference.quality.retry_policy import is_memory_exhaustion
 from app.prompts.prompt_loader import render_prompt
 from app.prompts.prompt_versioning import available_prompts, prompt_digest
 from app.rag.vector_store import ChromaVectorStore
@@ -200,6 +201,51 @@ class AsyncModelsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.model_key, "phi")
         self.assertTrue(result.used_fallback)
         self.assertEqual(result.attempts, 2)
+
+    async def test_gateway_memory_error_does_not_retry_or_fallback(self):
+        class OutOfMemoryProvider(DummyProvider):
+            def generate(self, prompt, *, max_new_tokens=None):
+                self.calls += 1
+                raise RuntimeError("DefaultCPUAllocator: can't allocate memory")
+
+        from app.inference.contracts import InferenceUnavailable
+        settings = FakeSettings(inference_max_retries=3)
+        manager = SimpleNamespace(
+            settings=settings, policy=ExecutionPolicy(1, 2),
+        )
+        smollm = OutOfMemoryProvider("smollm")
+        phi = DummyProvider("phi")
+        gateway = InferenceGateway(manager, {"smollm": smollm, "phi": phi})
+        with self.assertRaises(InferenceUnavailable):
+            await gateway.generate("Short text")
+        self.assertEqual(smollm.calls, 1)
+        self.assertEqual(phi.calls, 0)
+        self.assertTrue(is_memory_exhaustion(MemoryError()))
+        self.assertFalse(is_memory_exhaustion(RuntimeError("temporary failure")))
+
+    async def test_gateway_timeout_does_not_start_other_model(self):
+        import time
+        from app.inference.contracts import InferenceUnavailable
+
+        class SlowProvider(DummyProvider):
+            def generate(self, prompt, *, max_new_tokens=None):
+                self.calls += 1
+                time.sleep(0.08)
+                raise RuntimeError("slow load")
+
+        manager = SimpleNamespace(
+            settings=FakeSettings(inference_max_retries=3),
+            policy=ExecutionPolicy(1, 0.015),
+        )
+        smollm = SlowProvider("smollm")
+        phi = DummyProvider("phi")
+        gateway = InferenceGateway(manager, {"smollm": smollm, "phi": phi})
+        with self.assertRaises(InferenceUnavailable):
+            await gateway.generate("Short text")
+        self.assertEqual(smollm.calls, 1)
+        self.assertEqual(phi.calls, 0)
+        # Ensure the shielded work finishes before the test event loop closes.
+        await asyncio.sleep(0.09)
 
     async def test_gateway_structured_json(self):
         manager = SimpleNamespace(

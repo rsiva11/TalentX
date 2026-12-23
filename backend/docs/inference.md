@@ -104,11 +104,44 @@ payroll management endpoints are added.
 
 ### Benchmarks (run on the actual target hardware)
 
+**Low-memory Windows safety:** The default command benchmarks **SmolLM2 only**.
+Each model now runs in its **own subprocess** (memory is reclaimed when that
+process exits). A run never retries model loading and never switches models
+through gateway fallback. It measures cold-load time separately from generation
+latency. If available RAM is too low, that model is **skipped** and the report
+clearly says why, rather than repeatedly loading checkpoints.
+
+For the default full-precision **CPU** loader, the benchmark conservatively
+requires approximately **10 GiB currently available RAM** for SmolLM2 and
+**22 GiB currently available RAM** for Phi. These are protective thresholds,
+not measured requirements. Phi-3.5-mini has 3.8B parameters and is not a
+sensible FP32 workload for a low-memory laptop. Low-RAM systems need a
+separately integrated quantized model runtime or more capable compute.
+
 ```powershell
-python scripts/run_benchmarks.py --models smollm phi --iterations 3
+# Check available physical RAM before the run (GiB):
+(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+
+# Begin with just one model and one iteration (3 synthetic questions):
+python scripts/run_benchmarks.py --models smollm --iterations 1
+
+# Only on a computer with sufficient available RAM:
+python scripts/run_benchmarks.py --models phi --iterations 1
 ```
 
-Outputs `benchmarks/results/phase6.json` with real per-model synthetic factual
+The script enforces a 600-second hard subprocess timeout per model by default;
+`--timeout-seconds` changes that limit. Use
+`--max-new-tokens 16` (the safe default) to limit output length. Never run
+both full-precision models simultaneously on a low-memory machine. For normal
+app inference, resource-exhaustion failures and timeouts now suppress automatic
+retries/fallback, since timed-out inference threads cannot be force-killed.
+
+```powershell
+# Optional, if your hardware can safely benchmark both in separate processes:
+python scripts/run_benchmarks.py --models smollm phi --iterations 1
+```
+
+Outputs `benchmarks/results/phase6.json` with per-model success/skip/failure status and real synthetic factual
 quality match rate, p50/p95 response latency, process RAM, CUDA allocated
 memory and completion token throughput. The script exits nonzero when a model
 could not be measured. **No made-up benchmark values are included.**

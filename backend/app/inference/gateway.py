@@ -16,7 +16,7 @@ from app.inference.model_router import ModelRouter
 from app.inference.providers.phi_provider import PhiProvider
 from app.inference.providers.smollm_provider import SmolLMProvider
 from app.inference.quality.output_validator import json_instruction, parse_json_response
-from app.inference.quality.retry_policy import backoff
+from app.inference.quality.retry_policy import backoff, is_memory_exhaustion
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -59,12 +59,19 @@ class InferenceGateway:
                     raise
                 except asyncio.CancelledError:
                     raise
-                except (asyncio.TimeoutError, RuntimeError, OSError, ImportError) as exc:
-                    errors.append(type(exc).__name__)
-                    # A timed-out model is still working in a shielded thread:
-                    # do not retry it while the same job can still be running.
+                except (asyncio.TimeoutError, MemoryError, RuntimeError, OSError, ImportError) as exc:
+                    # The executor cannot cancel a running CPU/GPU thread.
+                    # Starting fallback after a timeout can load BOTH large
+                    # models simultaneously, exhausting RAM on laptops.
                     if isinstance(exc, asyncio.TimeoutError):
-                        break
+                        raise InferenceUnavailable(
+                            "Model timed out; no retries or fallback while work may still be running"
+                        ) from exc
+                    if is_memory_exhaustion(exc):
+                        raise InferenceUnavailable(
+                            "Model exhausted available memory; retries and fallback suppressed"
+                        ) from exc
+                    errors.append(type(exc).__name__)
                     if index < self.manager.settings.inference_max_retries:
                         await backoff(index + 1)
         raise InferenceUnavailable(
