@@ -19,7 +19,7 @@ router = APIRouter(tags=["Candidate Support"])
 bearer = HTTPBearer(auto_error=False)
 Credential = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
-def get_controller(control: Control) -> SupportController:
+def get_controller(db: MongoDBDependency) -> SupportController:
     return SupportController(SupportService(db))
 
 

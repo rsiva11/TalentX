@@ -1,15 +1,12 @@
-import asyncio 
 import logging
  
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
+from app.api.health import router as health_router
 from app.core.config import get_settings
-from app.core.database import check_database_health
 from app.core.exception_handlers import register_exception_handlers
-from app.database.redis import redis_manager
 from app.lifespan import lifespan
 from app.middleware.request_id_middleware import RequestIDMiddleware
 from app.middleware.authentication_middleware import AuthenticationMiddleware
@@ -93,100 +90,8 @@ def create_app() -> FastAPI:
         prefix=settings.api_v1_prefix,
     )
 
-    # Root endpoint
-
-    @application.get("/", tags=["System"])
-    async def root():
-
-        return {
-            "application": settings.app_name,
-            "version": settings.app_version,
-            "status": "running",
-        }
-
-    # Liveness endpoint
-
-    @application.get("/health/live", tags=["Health"])
-    async def liveness():
-
-        return {"status": "alive"}
-
-    # MongoDB health endpoint
-
-    @application.get("/health/database", tags=["Health"])
-    async def database_health():
-
-        healthy = await check_database_health()
-
-        return JSONResponse(
-            status_code=200 if healthy else 503,
-            content={
-                "service": "mongodb",
-                "status": (
-                    "healthy" if healthy else "unhealthy"
-                ),
-            },
-        )
-
-    # Redis health endpoint
-
-    @application.get("/health/redis", tags=["Health"])
-    async def redis_health():
-
-        healthy = await redis_manager.health_check()
-
-        return JSONResponse(
-            status_code=200 if healthy else 503,
-            content={
-                "service": "redis",
-                "status": (
-                    "healthy" if healthy else "unhealthy"
-                ),
-            },
-        )
-
-    # Application readiness endpoint
-
-    @application.get("/health/ready", tags=["Health"])
-    async def readiness(request: Request):
-
-        if not getattr(
-            request.app.state, "ready", False
-        ):
-            return JSONResponse(
-                status_code=503,
-                content={"status": "not_ready"},
-            )
-
-        mongodb_healthy, redis_healthy = (
-            await asyncio.gather(
-                check_database_health(),
-                redis_manager.health_check(),
-            )
-        )
-
-        ready = mongodb_healthy and redis_healthy
-
-        return JSONResponse(
-            status_code=200 if ready else 503,
-            content={
-                "status": (
-                    "ready" if ready else "not_ready"
-                ),
-                "services": {
-                    "mongodb": (
-                        "healthy"
-                        if mongodb_healthy
-                        else "unhealthy"
-                    ),
-                    "redis": (
-                        "healthy"
-                        if redis_healthy
-                        else "unhealthy"
-                    ),
-                },
-            },
-        )
+    # Health endpoints are registered independently of application setup.
+    application.include_router(health_router)
 
     return application
 

@@ -34,3 +34,32 @@ middleware is wired into the application. Many agent, guardrail, inference,
 RBAC, and observability modules are still empty; the registry is not a claim
 that those services are implemented. No recruitment decision should be
 automated or exposed until policy enforcement is in place.
+
+## Separation of concerns (implemented endpoints)
+
+```text
+HTTP request
+  -> app.api (URL, authentication dependency, validation, HTTP response)
+  -> app.controllers (request workflow delegation)
+  -> app.services (domain rules, identity/tenant authorization)
+  -> app.repositories (database queries scoped to permitted resources)
+  -> MongoDB / other integrations
+```
+
+- `app.schemas` contains request/response contracts, not route-local business models.
+- Routers build controllers through FastAPI `Depends`; route handlers must not
+  instantiate services, query repositories, or access `controller.service`.
+- Controllers do not bypass services to reach MongoDB. Services retain security,
+  permission, and tenant checks.
+- Raw download and file responses stay at the HTTP boundary; data reads and
+  mutations are delegated through controllers.
+- System health endpoints use the same API -> Controller -> Service split.
+- Placeholder modules for future TalentX layers remain untouched; an empty
+  module does not imply an implemented feature.
+
+Boundary regression check (from `backend/`):
+
+```bash
+python -m pytest tests/test_route_boundaries.py
+```
+
