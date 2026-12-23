@@ -1,0 +1,13 @@
+# Optional local inference dependencies; kept outside the baseline API install.
+# Install with: uv pip install -r requirements-inference.txt
+# Install a CPU or GPU PyTorch build appropriate for your machine first.
+transformers>=4.46,<5
+accelerate>=1.0,<2
+torch>=2.4,<3
+sentence-transformers>=3.4,<7
+chromadb>=1.0,<2
+openai-whisper>=20240930
+piper-tts>=1.9,<2
+PyYAML>=6,<7
+Jinja2>=3.1,<4
+psutil>=6,<8

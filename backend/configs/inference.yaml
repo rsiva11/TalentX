@@ -1,0 +1,14 @@
+# Routing is deterministic, reviewable and independent of candidate attributes.
+lightweight_model: smollm
+complex_model: phi
+complex_request_min_chars: 700
+complex_keywords:
+  - analyze
+  - compare
+  - explain
+  - reasoning
+  - evaluate
+  - technical
+  - multi-step
+  - interview questions
+# No automatic candidate rejection or hiring decision is authorized here.

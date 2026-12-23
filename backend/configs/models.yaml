@@ -1,0 +1,24 @@
+# Approved local model identifiers only. Never accept arbitrary model IDs from API clients.
+models:
+  smollm:
+    id: HuggingFaceTB/SmolLM2-1.7B-Instruct
+    kind: causal_lm
+    tier: lightweight
+    max_input_tokens: 2048
+    max_new_tokens: 256
+  phi:
+    id: microsoft/Phi-3.5-mini-instruct
+    kind: causal_lm
+    tier: complex
+    max_input_tokens: 4096
+    max_new_tokens: 384
+  whisper:
+    id: base
+    kind: speech_to_text
+  piper:
+    id: en_US-lessac-medium
+    kind: text_to_speech
+  bge:
+    id: BAAI/bge-small-en-v1.5
+    kind: embedding
+    dimensions: 384
