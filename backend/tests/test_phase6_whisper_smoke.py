@@ -36,6 +36,36 @@ class WhisperSmokeTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             module.verify_whisper(b"RIFFdata", provider=IncorrectWhisper())
 
+    def test_windows_powershell_resolves_absolute_path_without_path_entry(self):
+        path = Path(__file__).resolve().parents[1] / "scripts" / "check_whisper.py"
+        spec = importlib.util.spec_from_file_location("whisper_smoke_path", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with patch.object(module.sys, "platform", "win32"), patch.object(
+            module.Path, "is_file", return_value=True
+        ), patch.dict(module.os.environ, {"WINDIR": r"C:\\Windows"}):
+            resolved = module.locate_windows_powershell()
+        self.assertTrue(resolved.endswith("WindowsPowerShell/v1.0/powershell.exe")
+                        or resolved.endswith(r"WindowsPowerShell\\v1.0\\powershell.exe"))
+
+    def test_wav_path_passed_as_environment_variable_not_shell_interpolation(self):
+        path = Path(__file__).resolve().parents[1] / "scripts" / "check_whisper.py"
+        spec = importlib.util.spec_from_file_location("whisper_smoke_env", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        with TemporaryDirectory() as tmp:
+            wav = Path(tmp) / "space & demo.wav"
+            def fake_run(args, **kwargs):
+                self.assertEqual(args[0], "C:/fake/powershell.exe")
+                self.assertEqual(kwargs["env"]["TALENTX_SMOKE_WAV"], str(wav.resolve()))
+                self.assertIn("$env:TALENTX_SMOKE_WAV", args[-1])
+                wav.write_bytes(b"RIFF" + b"x" * 4096)
+                return SimpleNamespace(returncode=0, stderr="")
+            with patch.object(module, "locate_windows_powershell", return_value="C:/fake/powershell.exe"), patch.object(module.subprocess, "run", side_effect=fake_run):
+                module.generate_windows_speech(wav)
+
     def test_does_not_use_piper_or_ollama(self):
         content = (Path(__file__).resolve().parents[1] / "scripts" /
                    "check_whisper.py").read_text(encoding="utf-8")

@@ -18,22 +18,48 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 PHRASE = "Welcome to Talent X recruitment testing."
 
 
-def generate_windows_speech(wav_path: Path) -> None:
-    """Use local Windows .NET speech synth. Never download speech audio."""
+def locate_windows_powershell() -> str:
+    """Prefer Windows PowerShell 5.1 for the built-in .NET System.Speech API.
+
+    Some Python/uv environments replace PATH and omit the WindowsPowerShell
+    directory even while the parent terminal remains a working shell.
+    """
     if sys.platform != "win32":
         raise RuntimeError("Synthetic voice requires Windows; supply --audio on other systems")
-    # External paths are passed as PowerShell parameters, not interpolated into code.
+    windows = Path(os.environ.get("WINDIR") or os.environ.get("SystemRoot") or r"C:\\Windows")
+    for path in (
+        windows / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe",
+        windows / "Sysnative" / "WindowsPowerShell" / "v1.0" / "powershell.exe",
+    ):
+        if path.is_file():
+            return str(path)
+    located = shutil.which("powershell.exe")
+    if located:
+        return located
+    raise RuntimeError(
+        "Windows PowerShell 5.1 executable not found. "
+        "Supply a short WAV using --audio instead."
+    )
+
+
+def generate_windows_speech(wav_path: Path) -> None:
+    """Use local Windows .NET speech synth. Never download speech audio."""
+    executable = locate_windows_powershell()
+    # Use an environment variable for the WAV destination: '-Command' command
+    # text arguments are not reliably bound to param() across PowerShell hosts.
     code = (
-        "param([string]$OutFile); "
         "Add-Type -AssemblyName System.Speech; "
+        "$ErrorActionPreference = 'Stop'; "
         "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-        "try { $voice.SetOutputToWaveFile($OutFile); "
+        "try { $voice.SetOutputToWaveFile($env:TALENTX_SMOKE_WAV); "
         "$voice.Speak('Welcome to Talent X recruitment testing.') } "
         "finally { $voice.Dispose() }"
     )
+    env = dict(os.environ)
+    env["TALENTX_SMOKE_WAV"] = str(wav_path.resolve())
     process = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", code, str(wav_path)],
-        capture_output=True, text=True, timeout=45, check=False,
+        [executable, "-NoProfile", "-NonInteractive", "-Command", code],
+        env=env, capture_output=True, text=True, timeout=45, check=False,
     )
     if process.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size < 1000:
         raise RuntimeError(
