@@ -1,0 +1,80 @@
+"""Generation orchestration: router -> retries -> per-process executor -> provider.
+
+The gateway is an internal library. Authorization, recruitment guardrails,
+PII redaction and human approval must be enforced by calling domain services.
+"""
+import asyncio
+from dataclasses import replace
+from time import perf_counter
+from typing import TypeVar
+
+from pydantic import BaseModel
+
+from app.inference.contracts import Complexity, GenerationResult, InferenceUnavailable, InvalidModelOutput
+from app.inference.fallback_manager import fallback_for
+from app.inference.model_router import ModelRouter
+from app.inference.providers.phi_provider import PhiProvider
+from app.inference.providers.smollm_provider import SmolLMProvider
+from app.inference.quality.output_validator import json_instruction, parse_json_response
+from app.inference.quality.retry_policy import backoff
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class InferenceGateway:
+    def __init__(self, manager, providers: dict | None = None):
+        self.manager = manager
+        self.router = ModelRouter()
+        self.providers = providers if providers is not None else {
+            "smollm": SmolLMProvider(manager.loader),
+            "phi": PhiProvider(manager.loader),
+        }
+
+    async def generate(
+        self, prompt: str, *, complexity: Complexity | None = None,
+        max_new_tokens: int | None = None,
+    ) -> GenerationResult:
+        if not prompt.strip() or len(prompt) > self.manager.settings.inference_max_input_chars:
+            raise ValueError("Prompt is empty or exceeds configured character limit")
+        initial = self.router.select(prompt, complexity=complexity)
+        secondary = fallback_for(initial, self.manager.settings.inference_fallback_enabled)
+        choices = [initial] + ([secondary] if secondary else [])
+        started = perf_counter()
+        attempts = 0
+        errors: list[str] = []
+        for key in choices:
+            for index in range(self.manager.settings.inference_max_retries + 1):
+                attempts += 1
+                try:
+                    output = await self.manager.policy.run(
+                        lambda: self.providers[key].generate(
+                            prompt, max_new_tokens=max_new_tokens,
+                        )
+                    )
+                    return replace(
+                        output, latency_seconds=perf_counter() - started,
+                        attempts=attempts, used_fallback=(key != initial),
+                    )
+                except ValueError:
+                    raise
+                except asyncio.CancelledError:
+                    raise
+                except (asyncio.TimeoutError, RuntimeError, OSError, ImportError) as exc:
+                    errors.append(type(exc).__name__)
+                    # A timed-out model is still working in a shielded thread:
+                    # do not retry it while the same job can still be running.
+                    if isinstance(exc, asyncio.TimeoutError):
+                        break
+                    if index < self.manager.settings.inference_max_retries:
+                        await backoff(index + 1)
+        raise InferenceUnavailable(
+            "Local inference unavailable on all configured models: " + ", ".join(errors)
+        )
+
+    async def generate_json(
+        self, prompt: str, schema: type[T], *,
+        complexity: Complexity | None = None,
+    ) -> tuple[T, GenerationResult]:
+        constrained = prompt + "\n\n" + json_instruction(schema)
+        result = await self.generate(constrained, complexity=complexity)
+        return parse_json_response(result.text, schema), result
