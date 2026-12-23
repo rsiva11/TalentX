@@ -274,3 +274,20 @@ Microsoft Phi-3.5-mini-instruct. Run the updated downloader before registering
 it in Ollama. If Hugging Face later removes the approved checkpoint, the
 script reports a missing source rather than silently choosing a different
 quantization.
+
+### Step 64 — BGE embeddings runtime smoke test
+
+The CPU-only smoke script exercises the existing BGEEmbeddingProvider and
+ModelLoader, independently of Ollama. It checks 384 dimensions, 1.0-normalized
+vectors and one simple text-retrieval ranking; it does not validate real
+recruitment relevance or generate candidate rankings.
+
+```powershell
+cd D:\\TalentX\\backend
+python scripts/download_models.py --models bge
+python scripts/check_bge_embeddings.py
+```
+
+To avoid system lag, the smoke script refuses to load BGE when less than 2 GiB
+physical RAM is available. It does not load SmolLM2 or Phi. When this passes,
+proceed to a separate local ChromaDB persistence and tenant-isolation check.
