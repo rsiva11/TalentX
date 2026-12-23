@@ -298,6 +298,11 @@ class Settings(BaseSettings):
 
     inference_fallback_enabled: bool = True
 
+    inference_max_input_chars: int = Field(default=12000, ge=256, le=100000)
+
+    # Piper voice must be explicitly installed; no implicit voice download.
+    piper_voice_path: str = "storage/models/piper/en_US-lessac-medium.onnx"
+
     # ==============================================
     # MULTI-AGENT ORCHESTRATION
     # ==============================================
