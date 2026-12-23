@@ -2,12 +2,15 @@
 from typing import Annotated
  
 from bson import ObjectId
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
-from app.schemas.company_schema import CompanyProfileResponse, CompanyProfileUpdate
+from app.schemas.company_schema import (
+    CompanyProfileResponse, CompanyProfileUpdate, CompanyEmployeeResponse,
+    CompanyEmployeeListResponse, CompanyEmployeeStatusUpdate,
+)
 from app.schemas.response import SuccessResponse
 from app.controllers.company_controller import CompanyController
 from app.services.company_service import CompanyService
@@ -50,3 +53,22 @@ async def update_profile(tenant_id: str, body: CompanyProfileUpdate,
                          control: Control, token: Token):
     result = await control.update_profile(token, oid(tenant_id), body)
     return success_response(result, "Company profile updated")
+
+@router.get("/employees", response_model=SuccessResponse[CompanyEmployeeListResponse])
+async def list_employees(
+    tenant_id: str, token: Token, control: Control,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10000),
+):
+    data = await control.list_employees(token, oid(tenant_id), limit, offset)
+    return success_response(data, "Company HR employees retrieved")
+
+
+@router.patch("/employees/{employee_id}/status", response_model=SuccessResponse[CompanyEmployeeResponse])
+async def change_employee_status(
+    tenant_id: str, employee_id: str, body: CompanyEmployeeStatusUpdate,
+    token: Token, control: Control,
+):
+    data = await control.change_employee_status(token, oid(tenant_id), oid(employee_id), body)
+    return success_response(data, "Company employee membership updated")
+

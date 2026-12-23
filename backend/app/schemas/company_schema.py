@@ -21,3 +21,24 @@ class CompanyProfileResponse(BaseResponse):
     status: Literal["approved"] = "approved"
     created_at: datetime
     updated_at: datetime
+
+class CompanyEmployeeStatusUpdate(BaseRequest):
+    """Only organization membership status can be changed, never account roles."""
+    status: Literal["active", "inactive"]
+
+
+class CompanyEmployeeResponse(BaseResponse):
+    user_id: ObjectIdString
+    email: str
+    full_name: str
+    role: Literal["recruiter"] = "recruiter"
+    status: Literal["active", "inactive"]
+    joined_at: datetime
+    updated_at: datetime
+
+
+class CompanyEmployeeListResponse(BaseResponse):
+    employees: list[CompanyEmployeeResponse]
+    total: int
+    limit: int
+    offset: int
