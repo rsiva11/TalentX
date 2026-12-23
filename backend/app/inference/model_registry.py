@@ -13,7 +13,7 @@ APPROVED_GGUF = {
         "smollm2-1.7b-instruct-q4_k_m.gguf",
     ),
     "phi": (
-        "tensorblock/Phi-3.5-mini-instruct-GGUF",
+        "bartowski/Phi-3.5-mini-instruct-GGUF",
         "Phi-3.5-mini-instruct-Q4_K_M.gguf",
     ),
 }

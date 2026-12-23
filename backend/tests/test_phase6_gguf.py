@@ -62,7 +62,7 @@ class RegistryAndMemoryTests(unittest.TestCase):
                          "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF")
         self.assertTrue(registry["smollm"].gguf_filename.endswith("q4_k_m.gguf"))
         self.assertEqual(registry["phi"].gguf_repo,
-                         "tensorblock/Phi-3.5-mini-instruct-GGUF")
+                         "bartowski/Phi-3.5-mini-instruct-GGUF")
         self.assertEqual(registry["phi"].gguf_filename, "Phi-3.5-mini-instruct-Q4_K_M.gguf")
         self.assertEqual(registry["bge"].gguf_repo, "")
 

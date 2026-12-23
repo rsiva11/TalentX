@@ -4,6 +4,8 @@ import os
 import sys
 from pathlib import Path
 
+from huggingface_hub.utils import EntryNotFoundError, RepositoryNotFoundError
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings
@@ -44,11 +46,19 @@ def download_gguf_model(spec, destination: Path) -> Path:
     if not spec.gguf_repo or not spec.gguf_filename:
         raise ValueError("Only allowlisted language checkpoints may be downloaded")
     destination.mkdir(parents=True, exist_ok=True)
-    saved = Path(hf_hub_download(
-        repo_id=spec.gguf_repo,
-        filename=spec.gguf_filename,
-        local_dir=str(destination),
-    ))
+    try:
+        saved = Path(hf_hub_download(
+            repo_id=spec.gguf_repo,
+            filename=spec.gguf_filename,
+            local_dir=str(destination),
+        ))
+    except (EntryNotFoundError, RepositoryNotFoundError) as exc:
+        raise RuntimeError(
+            f"Approved GGUF checkpoint no longer available: "
+            f"{spec.gguf_repo}/{spec.gguf_filename}. "
+            "Do not download a different quantization without updating "
+            "the verified allowlist."
+        ) from exc
     if not saved.is_file() or saved.name != spec.gguf_filename:
         raise RuntimeError("Hugging Face returned an unexpected GGUF checkpoint")
     return saved

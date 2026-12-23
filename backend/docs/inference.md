@@ -48,8 +48,8 @@ For optional full-precision inference on a larger machine, explicitly set
 2. **60 – SmolLM2:** `HuggingFaceTB/SmolLM2-1.7B-Instruct` using official
    `HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF` Q4_K_M (about 1.06 GB on disk).
 3. **61 – Phi-3.5:** `microsoft/Phi-3.5-mini-instruct` using
-   `tensorblock/Phi-3.5-mini-instruct-GGUF` Q4_K_M
-   (about 2.23 GB on disk). Neither checkpoint is copied to Git.
+   `bartowski/Phi-3.5-mini-instruct-GGUF` Q4_K_M
+   (about 2.39 GB on disk). Neither checkpoint is copied to Git.
 4. **62 – Whisper:** `whisper.load_model("base")`; requires ffmpeg.
 5. **63 – Piper:** Download `en_US-lessac-medium.onnx` and its matching
    `.onnx.json` into `storage/models/piper/`; configure `PIPER_VOICE_PATH`.
@@ -262,3 +262,15 @@ python scripts/check_inference_runtime.py
 There is no need to erase any existing Hugging Face cache or redownload
 SmolLM2. Do not benchmark Phi until available system memory exceeds the
 configured 4.75 GiB preflight threshold, and close other applications first.
+
+### Phi Q4_K_M source correction (23 December 2026)
+
+The `tensorblock/Phi-3.5-mini-instruct-GGUF` repository's live files
+no longer include the Q4_K_M checkpoint despite its older model card listing
+that file. TalentX now uses the verified
+`bartowski/Phi-3.5-mini-instruct-GGUF` checkpoint named
+`Phi-3.5-mini-instruct-Q4_K_M.gguf` (2.39 GB). The model identity remains
+Microsoft Phi-3.5-mini-instruct. Run the updated downloader before registering
+it in Ollama. If Hugging Face later removes the approved checkpoint, the
+script reports a missing source rather than silently choosing a different
+quantization.

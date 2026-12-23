@@ -14,7 +14,7 @@ models:
     tier: complex
     max_input_tokens: 4096
     max_new_tokens: 384
-    gguf_repo: tensorblock/Phi-3.5-mini-instruct-GGUF
+    gguf_repo: bartowski/Phi-3.5-mini-instruct-GGUF
     gguf_filename: Phi-3.5-mini-instruct-Q4_K_M.gguf
   whisper:
     id: base
