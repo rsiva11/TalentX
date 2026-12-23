@@ -76,6 +76,8 @@ class OllamaProvider:
                 "Install and launch Ollama for Windows."
             ) from exc
 
+        if not isinstance(result, dict):
+            raise InferenceUnavailable("Ollama response must be a JSON object")
         message = result.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):
