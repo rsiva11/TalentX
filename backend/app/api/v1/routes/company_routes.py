@@ -1,6 +1,6 @@
 """Recruitment company profile endpoints; HR onboarding lives in hr_routes."""
 from typing import Annotated
-
+ 
 from bson import ObjectId
 from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

@@ -1,4 +1,4 @@
-"""Candidate ATS score first, followed by actionable builder suggestions."""
+"""Candidate ATS score first, followed by actionable builder suggestions.""" 
 from typing import Annotated
 
 from bson import ObjectId

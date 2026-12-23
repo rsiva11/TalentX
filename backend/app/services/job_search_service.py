@@ -1,4 +1,4 @@
-"""Published job discovery without exposing private organization drafts."""
+"""Published job discovery without exposing private organization drafts.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

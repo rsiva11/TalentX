@@ -1,7 +1,7 @@
 """One hiring recommendation per application, tenant-scoped approval decisions."""
 from datetime import datetime, timezone
 
-from bson import ObjectId
+from bson import ObjectId 
 from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 

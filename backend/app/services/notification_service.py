@@ -1,4 +1,4 @@
-"""Notification inbox and best-effort domain-event publisher.
+"""Notification inbox and best-effort domain-event publisher. 
 
 Domain records remain authoritative. Notification write failures are logged rather
 than converting completed hiring/interview/support actions into false API failures.

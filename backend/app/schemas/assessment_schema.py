@@ -1,6 +1,6 @@
 """Recruitment MCQ assessment contracts with strict answer-key separation."""
 from datetime import datetime
-from enum import StrEnum
+from enum import StrEnum 
 
 from pydantic import Field, model_validator
 

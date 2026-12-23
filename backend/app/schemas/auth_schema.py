@@ -1,7 +1,7 @@
 """Strict authentication and bearer token contracts."""
 from typing import Literal
 
-from pydantic import EmailStr, Field
+from pydantic import EmailStr, Field 
 from app.schemas.common_schema import BaseRequest, BaseResponse, ObjectIdString
 
 

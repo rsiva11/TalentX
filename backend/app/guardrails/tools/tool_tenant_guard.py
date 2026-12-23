@@ -1,5 +1,5 @@
 """Guard tenant-scoped agent tool calls before database access."""
-from bson import ObjectId
+from bson import ObjectId 
 
 from app.core.exceptions import ForbiddenException
 from app.security.tenant_context import TenantContext

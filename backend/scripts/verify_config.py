@@ -1,5 +1,5 @@
 
-"""Verify TalentX configuration and secrets management."""
+"""Verify TalentX configuration and secrets management."""  
 
 from app.core.config import get_settings
 from app.security.secrets_manager import get_secrets_manager

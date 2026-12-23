@@ -1,4 +1,4 @@
-"""Recruitment interview invitations, candidate check-in and HR feedback contracts."""
+"""Recruitment interview invitations, candidate check-in and HR feedback contracts.""" 
 from datetime import datetime, timezone
 from enum import StrEnum
 

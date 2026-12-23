@@ -1,4 +1,4 @@
-"""Reusable object-level authorization for organization-owned resources."""
+"""Reusable object-level authorization for organization-owned resources.""" 
 from collections.abc import Mapping
 from typing import Any
 

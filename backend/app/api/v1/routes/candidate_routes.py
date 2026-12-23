@@ -1,6 +1,6 @@
 """Candidate registration and email verification routes."""
 from typing import Annotated
-
+ 
 from fastapi import APIRouter, Depends, status
 
 from app.controllers.candidate_controller import CandidateController

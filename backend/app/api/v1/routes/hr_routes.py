@@ -1,5 +1,5 @@
 """HR invitation is authorized; HR activation uses a one-time emailed token."""
-from typing import Annotated
+from typing import Annotated 
 
 from fastapi import APIRouter, Depends
 from bson import ObjectId

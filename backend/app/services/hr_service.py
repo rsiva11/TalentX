@@ -1,4 +1,4 @@
-"""Invitation-only HR onboarding. Requires approved organizations."""
+"""Invitation-only HR onboarding. Requires approved organizations.""" 
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone

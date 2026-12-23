@@ -1,4 +1,4 @@
-"""Tenant boundary policy for TalentX recruitment resources.
+"""Tenant boundary policy for TalentX recruitment resources. 
 
 The caller must obtain TenantContext through verified JWT, user, organization
 and membership checks. Request-provided tenant IDs are only selectors and do

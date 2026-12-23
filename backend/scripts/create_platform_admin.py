@@ -1,4 +1,4 @@
-"""Bootstrap the first TalentX platform admin, once, from a trusted terminal.
+"""Bootstrap the first TalentX platform admin, once, from a trusted terminal. 
 
 Usage: uv run python -m scripts.create_platform_admin --email admin@example.com --confirm-database talentx_dev
 

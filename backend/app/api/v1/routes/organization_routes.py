@@ -1,5 +1,5 @@
 """Public organization registration and secure company-admin activation."""
-from typing import Annotated
+from typing import Annotated 
 
 from fastapi import APIRouter, Depends, status
 

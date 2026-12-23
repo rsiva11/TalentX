@@ -1,4 +1,4 @@
-"""Expiring one-time password resets with MongoDB atomic transactions."""
+"""Expiring one-time password resets with MongoDB atomic transactions.""" 
 import hashlib
 import hmac
 import secrets

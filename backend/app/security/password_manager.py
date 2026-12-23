@@ -1,5 +1,5 @@
 """Argon2 password hashing. Never store plaintext or reversible passwords."""
-from pwdlib import PasswordHash
+from pwdlib import PasswordHash 
 
 _hasher = PasswordHash.recommended()
 

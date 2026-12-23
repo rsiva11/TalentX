@@ -1,4 +1,4 @@
-"""Authentication and defensive login throttling (no public registration)."""
+"""Authentication and defensive login throttling (no public registration).""" 
 import hashlib
 import hmac
 

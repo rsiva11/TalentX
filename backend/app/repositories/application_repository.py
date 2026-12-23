@@ -6,7 +6,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo import ReturnDocument
 
 from app.database.collections import CollectionName
-
+ 
 
 class ApplicationRepository:
     def __init__(self, db: AsyncDatabase):

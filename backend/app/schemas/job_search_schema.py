@@ -1,4 +1,4 @@
-"""Safe, public-facing published job search response schemas."""
+"""Safe, public-facing published job search response schemas.""" 
 from datetime import datetime
 
 from pydantic import Field

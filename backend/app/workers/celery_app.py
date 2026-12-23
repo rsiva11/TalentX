@@ -1,4 +1,4 @@
-"""Celery configuration for TalentX Redis broker and results backend."""
+"""Celery configuration for TalentX Redis broker and results backend.""" 
 from celery import Celery
 
 from app.core.config import get_settings

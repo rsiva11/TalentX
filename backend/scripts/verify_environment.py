@@ -1,4 +1,4 @@
-
+ 
 """Verify TalentX environment configuration profiles."""
 
 from pathlib import Path

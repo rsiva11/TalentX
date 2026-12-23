@@ -1,4 +1,4 @@
-"""Explicit, namespaced JSON cache on Redis DB 0.
+"""Explicit, namespaced JSON cache on Redis DB 0. 
 
 Do not cache passwords, OTPs, tokens, applicant PII or confidential
 recruitment decisions. Callers are responsible for cache invalidation.

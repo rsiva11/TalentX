@@ -1,4 +1,4 @@
-"""Verify Celery configuration or dispatch one safe worker probe."""
+ 
 import argparse
 
 from app.workers.celery_app import celery_app

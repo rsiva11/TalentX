@@ -1,6 +1,6 @@
 """Identity lookup only; authorization is resolved in services."""
 from bson import ObjectId
-from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.asynchronous.database import AsyncDatabase 
 
 from app.database.collections import CollectionName
 

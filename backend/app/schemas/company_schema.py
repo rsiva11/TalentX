@@ -1,4 +1,4 @@
-"""Approved company recruitment profile contracts."""
+"""Approved company recruitment profile contracts.""" 
 from datetime import datetime
 from typing import Literal
 

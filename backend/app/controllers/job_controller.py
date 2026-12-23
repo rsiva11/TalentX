@@ -5,7 +5,7 @@ from app.schemas.job_schema import JobCreate, JobStatus, JobUpdate
 from app.services.job_service import JobService
 from app.utils.responses import success_response
 
-
+ 
 class JobController:
     def __init__(self, service: JobService):
         self.service = service

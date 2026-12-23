@@ -1,5 +1,5 @@
 """Deterministic, explainable resume checks; no claims of recruiter endorsement."""
-import re
+import re 
 from datetime import datetime, timezone
 
 from app.schemas.ats_schema import ATSResult, ATSSuggestion

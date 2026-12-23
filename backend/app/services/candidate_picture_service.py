@@ -1,4 +1,4 @@
-"""Candidate profile photo storage in owner-restricted GridFS."""
+"""Candidate profile photo storage in owner-restricted GridFS.""" 
 import asyncio
 import io
 

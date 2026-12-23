@@ -1,4 +1,4 @@
-"""Deny-by-default platform and organization permission matrices."""
+"""Deny-by-default platform and organization permission matrices.""" 
 from enum import StrEnum
 from app.core.exceptions import ForbiddenException
 

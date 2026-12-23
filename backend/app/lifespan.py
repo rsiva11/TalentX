@@ -1,5 +1,5 @@
 
-"""TalentX application lifecycle management."""
+"""TalentX application lifecycle management.""" 
 
 import logging
 

@@ -1,4 +1,4 @@
-"""Celery Beat schedule registry.
+"""Celery Beat schedule registry. 
 
 No scheduled tasks are enabled by default; recruitment notifications and
 retention jobs require policy and authorization review first.

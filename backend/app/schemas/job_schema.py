@@ -1,4 +1,4 @@
-"""Recruitment job lifecycle API contracts."""
+"""Recruitment job lifecycle API contracts.""" 
 from datetime import datetime
 from enum import StrEnum
 

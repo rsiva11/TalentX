@@ -1,6 +1,6 @@
 """Candidate-owned editable resume drafts stored independently of uploaded documents."""
 from datetime import datetime, timezone
-
+ 
 from bson import ObjectId
 from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase

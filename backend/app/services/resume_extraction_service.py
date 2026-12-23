@@ -1,4 +1,4 @@
-"""Bounded, text-only PDF/DOCX extraction; never execute document content."""
+"""Bounded, text-only PDF/DOCX extraction; never execute document content.""" 
 import io
 import zipfile
 

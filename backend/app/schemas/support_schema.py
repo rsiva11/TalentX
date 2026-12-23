@@ -1,4 +1,4 @@
-"""Candidate helpdesk and platform supporter onboarding contracts."""
+"""Candidate helpdesk and platform supporter onboarding contracts.""" 
 from typing import Literal
 from enum import StrEnum
 from pydantic import EmailStr, Field

@@ -1,5 +1,5 @@
 """Tenant-bound recruitment recommendation and human hiring approval APIs."""
-from typing import Annotated
+from typing import Annotated 
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status

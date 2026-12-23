@@ -1,5 +1,5 @@
 """Hiring API controller, with service-owned authorization."""
-from app.services.hiring_service import HiringService
+from app.services.hiring_service import HiringService 
 
 
 class HiringController:

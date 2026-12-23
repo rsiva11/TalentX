@@ -1,4 +1,4 @@
-"""Human-in-the-loop hiring approvals; HR recommends, company admin decides."""
+"""Human-in-the-loop hiring approvals; HR recommends, company admin decides.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError

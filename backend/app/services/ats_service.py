@@ -1,4 +1,4 @@
-"""Authenticated, candidate-owned ATS readiness reports."""
+"""Authenticated, candidate-owned ATS readiness reports.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

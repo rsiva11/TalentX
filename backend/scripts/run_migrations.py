@@ -1,4 +1,4 @@
-"""Inspect or explicitly apply TalentX database migrations."""
+"""Inspect or explicitly apply TalentX database migrations.""" 
 import argparse
 import asyncio
 

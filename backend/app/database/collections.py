@@ -1,4 +1,7 @@
+
 """Central collection registry and baseline MongoDB validators."""
+
+from copy import deepcopy
 from enum import StrEnum
 
 from pymongo.asynchronous.database import AsyncDatabase
@@ -41,32 +44,73 @@ class CollectionName(StrEnum):
     MIGRATIONS = "_schema_migrations"
 
 
-# Only baseline types are enforced until domain schemas are finalized.
-BASE_VALIDATOR = {"$jsonSchema": {
-    "bsonType": "object",
-    "properties": {
-        "_id": {"bsonType": "objectId"},
-        "tenant_id": {"bsonType": "objectId"},
-        "created_at": {"bsonType": "date"},
-        "updated_at": {"bsonType": "date"},
-    },
-}}
+BASE_VALIDATOR = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "properties": {
+            "_id": {
+                "bsonType": "objectId"
+            },
+            "tenant_id": {
+                "bsonType": "objectId"
+            },
+            "created_at": {
+                "bsonType": "date"
+            },
+            "updated_at": {
+                "bsonType": "date"
+            },
+        },
+    }
+}
 
 
-async def initialize_collections(database: AsyncDatabase) -> None:
-    """Create missing collections without altering existing data or validators."""
+# Audit events can belong to the platform or a company.
+AUDIT_LOG_VALIDATOR = deepcopy(BASE_VALIDATOR)
+
+AUDIT_LOG_VALIDATOR["$jsonSchema"]["properties"]["tenant_id"] = {
+    "bsonType": ["objectId", "null"]
+}
+
+
+COLLECTION_VALIDATORS = {
+    CollectionName.AUDIT_LOGS: AUDIT_LOG_VALIDATOR,
+}
+
+
+async def initialize_collections(
+    database: AsyncDatabase,
+) -> None:
+    """Create missing collections with appropriate validators."""
+
     existing = set(await database.list_collection_names())
+
     for name in CollectionName:
+
         if name.value in existing:
             continue
-        options = {} if name == CollectionName.MIGRATIONS else {
-            "validator": BASE_VALIDATOR,
-            "validationLevel": "strict",
-            "validationAction": "error",
-        }
+
+        validator = COLLECTION_VALIDATORS.get(
+            name,
+            BASE_VALIDATOR,
+        )
+
+        options = (
+            {}
+            if name == CollectionName.MIGRATIONS
+            else {
+                "validator": validator,
+                "validationLevel": "strict",
+                "validationAction": "error",
+            }
+        )
+
         try:
-            await database.create_collection(name.value, **options)
+            await database.create_collection(
+                name.value,
+                **options,
+            )
+
         except CollectionInvalid:
-            # Another initializer may have created it concurrently.
             if name.value not in await database.list_collection_names():
                 raise

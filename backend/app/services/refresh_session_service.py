@@ -1,5 +1,5 @@
 """Redis-backed refresh-token rotation and replay invalidation.
-
+ 
 Only HMAC digests of refresh token IDs are stored; raw JWTs never enter Redis.
 Access tokens are stateless and remain valid for their short configured TTL.
 """

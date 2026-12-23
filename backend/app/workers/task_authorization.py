@@ -1,4 +1,4 @@
-"""Authorization boundary for future application tasks."""
+"""Authorization boundary for future application tasks.""" 
 from app.workers.task_context import TaskContext
 
 

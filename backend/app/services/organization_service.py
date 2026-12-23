@@ -1,4 +1,4 @@
-"""Self-service organization application, approval and bootstrap admin activation."""
+"""Self-service organization application, approval and bootstrap admin activation.""" 
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone

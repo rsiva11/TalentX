@@ -1,4 +1,4 @@
-"""Candidate-owned PDF/DOCX resume metadata and extraction contracts."""
+"""Candidate-owned PDF/DOCX resume metadata and extraction contracts.""" 
 from datetime import datetime
 from typing import Literal
 

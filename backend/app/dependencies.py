@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated 
 
 from bson import ObjectId
 from app.repositories.tenant_repository import TenantRepository

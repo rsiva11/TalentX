@@ -1,4 +1,4 @@
-"""Password reset requests deliberately avoid account enumeration."""
+"""Password reset requests deliberately avoid account enumeration.""" 
 from typing import Literal
 
 from pydantic import EmailStr, Field

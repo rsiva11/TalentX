@@ -1,4 +1,4 @@
-"""Side-effect-free diagnostic task for verifying a running worker."""
+"""Side-effect-free diagnostic task for verifying a running worker."""  
 from datetime import datetime, timezone
 
 from app.workers.celery_app import celery_app

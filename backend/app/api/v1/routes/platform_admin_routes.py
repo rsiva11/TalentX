@@ -1,5 +1,5 @@
 """Platform Admin-only organization approval and rejection."""
-from typing import Annotated
+from typing import Annotated 
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends

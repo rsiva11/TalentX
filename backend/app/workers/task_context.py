@@ -1,4 +1,4 @@
-"""Minimal validated task context; no credentials or candidate data in messages."""
+"""Minimal validated task context; no credentials or candidate data in messages.""" 
 from dataclasses import dataclass
 
 from bson import ObjectId

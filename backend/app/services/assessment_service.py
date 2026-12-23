@@ -1,4 +1,4 @@
-"""Recruitment-only assessments: HR publishes, applicants answer, HR reviews scores."""
+"""Recruitment-only assessments: HR publishes, applicants answer, HR reviews scores.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError

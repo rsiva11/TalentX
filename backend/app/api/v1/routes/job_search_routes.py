@@ -1,7 +1,7 @@
 """Candidate-facing job search and detail routes; no draft or closed job exposure."""
 from typing import Annotated
 
-from bson import ObjectId
+from bson import ObjectId 
 from fastapi import APIRouter, Depends, Query
 
 from app.controllers.job_search_controller import JobSearchController

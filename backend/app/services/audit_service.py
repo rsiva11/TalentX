@@ -1,5 +1,5 @@
 """Admin-only read access to authentication audit history."""
-from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.asynchronous.database import AsyncDatabase 
 
 from app.repositories.audit_repository import AuditRepository
 from app.schemas.audit_schema import SecurityAuditItem

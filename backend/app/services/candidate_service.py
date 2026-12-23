@@ -1,4 +1,4 @@
-"""Candidate onboarding: email OTP before account activation."""
+"""Candidate onboarding: email OTP before account activation.""" 
 from datetime import datetime, timezone
 
 from pymongo.asynchronous.database import AsyncDatabase

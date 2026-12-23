@@ -1,4 +1,4 @@
-"""Validate twelve-layer package ownership and middleware registration."""
+"""Validate twelve-layer package ownership and middleware registration.""" 
 from importlib.util import find_spec
 
 from app.architecture import LAYERS, validate_architecture

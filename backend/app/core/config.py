@@ -1,5 +1,5 @@
 
-"""TalentX centralized application configuration."""
+"""TalentX centralized application configuration.""" 
 
 import os
 

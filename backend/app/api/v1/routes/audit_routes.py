@@ -1,5 +1,5 @@
 """Read-only security audit API for verified TalentX platform administrators."""
-from typing import Annotated
+from typing import Annotated 
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

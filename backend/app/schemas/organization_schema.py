@@ -1,4 +1,4 @@
-"""Company self-registration, platform review and admin activation contracts."""
+"""Company self-registration, platform review and admin activation contracts.""" 
 from typing import Literal
 
 from pydantic import EmailStr, Field, HttpUrl

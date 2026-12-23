@@ -1,6 +1,6 @@
 
 """TalentX asynchronous Redis database manager."""
-
+ 
 import logging
 
 from redis.asyncio import Redis

@@ -1,5 +1,5 @@
 """Central Celery queue definitions.
-
+ 
 The single baseline queue is deliberately consumed by the existing worker
 command without additional -Q flags. Add dedicated queues with matching
 worker deployments when domain workflows are implemented.

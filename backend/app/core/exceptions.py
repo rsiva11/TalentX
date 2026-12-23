@@ -1,6 +1,6 @@
 from typing import Any
 
-
+ 
 class TalentXException(Exception):
     def __init__(self, message: str, code: str = "APPLICATION_ERROR",
                  status_code: int = 400, details: Any = None):

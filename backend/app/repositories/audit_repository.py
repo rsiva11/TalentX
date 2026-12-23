@@ -2,7 +2,7 @@
 
 Never persist passwords, JWTs, reset tokens or raw login email addresses.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timezone 
 from enum import StrEnum
 
 from bson import ObjectId

@@ -1,4 +1,4 @@
-"""Platform supporters respond to candidate-only queries; never manage organizations."""
+"""Platform supporters respond to candidate-only queries; never manage organizations.""" 
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone

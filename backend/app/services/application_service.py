@@ -1,4 +1,4 @@
-"""Self-service job applications; no HR or tenant permissions granted to candidates."""
+"""Self-service job applications; no HR or tenant permissions granted to candidates.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError

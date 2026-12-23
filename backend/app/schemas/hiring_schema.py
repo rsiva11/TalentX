@@ -1,4 +1,4 @@
-"""Recruitment hiring recommendation and company admin decision contracts."""
+"""Recruitment hiring recommendation and company admin decision contracts.""" 
 from datetime import datetime
 from enum import StrEnum
 

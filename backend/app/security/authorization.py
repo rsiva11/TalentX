@@ -1,4 +1,4 @@
-"""Platform RBAC with compatibility for the original protected bootstrap admin."""
+"""Platform RBAC with compatibility for the original protected bootstrap admin.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

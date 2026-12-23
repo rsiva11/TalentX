@@ -1,6 +1,6 @@
 """Candidate-owned resume metadata. Never use tenant membership for private resumes."""
 from datetime import datetime, timezone
-
+ 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

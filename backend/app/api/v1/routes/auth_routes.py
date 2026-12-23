@@ -1,6 +1,6 @@
 """Login and verified account endpoints; no public user creation."""
 from typing import Annotated
-
+ 
 from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 

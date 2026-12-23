@@ -1,7 +1,7 @@
 """Enforce live session and password version on every bearer-authenticated API call.
 
 Authentication is fail-closed: a valid JWT alone is not sufficient.
-"""
+""" 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware

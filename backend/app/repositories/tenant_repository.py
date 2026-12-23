@@ -1,6 +1,6 @@
 """Authorized MongoDB repository bound to one verified organization."""
 from collections.abc import Mapping
-from typing import Any
+from typing import Any 
 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase

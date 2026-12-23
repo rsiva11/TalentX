@@ -1,4 +1,4 @@
-"""Candidate resume builder with structured editable sections and template choices."""
+"""Candidate resume builder with structured editable sections and template choices.""" 
 from datetime import datetime
 from typing import Literal
 

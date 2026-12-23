@@ -1,6 +1,6 @@
 """Three original, selectable single-column corporate resume layouts."""
 import io
-
+ 
 import pymupdf
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor

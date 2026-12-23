@@ -1,4 +1,4 @@
-
+ 
 """
 TalentX Redis Verification Script.
 

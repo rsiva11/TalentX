@@ -1,4 +1,4 @@
-"""Candidate registration transport controller."""
+"""Candidate registration transport controller.""" 
 from app.schemas.candidate_schema import (
     CandidateActivationStatus, CandidateRegistrationRequest,
     CandidateRegistrationStatus, CandidateVerifyOTPRequest,

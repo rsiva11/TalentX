@@ -1,6 +1,6 @@
 """Explainable ATS heuristic results, not recruiter or employer decisions."""
 from datetime import datetime
-
+ 
 from pydantic import Field
 
 from app.schemas.common_schema import BaseResponse, ObjectIdString

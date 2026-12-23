@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal 
 
 from app.schemas.common_schema import BaseResponse
 

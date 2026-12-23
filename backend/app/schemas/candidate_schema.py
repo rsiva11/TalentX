@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import EmailStr, Field, StringConstraints, field_validator
-from typing import Annotated
+from typing import Annotated 
 
 from app.schemas.common_schema import BaseRequest, BaseResponse
 

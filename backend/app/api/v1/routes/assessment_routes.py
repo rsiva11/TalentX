@@ -1,5 +1,5 @@
 """HR job assessments and candidate-owned answer submissions."""
-from typing import Annotated
+from typing import Annotated 
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status

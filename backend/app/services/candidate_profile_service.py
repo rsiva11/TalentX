@@ -1,4 +1,4 @@
-"""Self-service candidate profiles, independent of tenant membership."""
+"""Self-service candidate profiles, independent of tenant membership.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError

@@ -1,4 +1,4 @@
-"""Shared service helpers. Domain services must enforce authorization and rules."""
+"""Shared service helpers. Domain services must enforce authorization and rules.""" 
 from typing import Generic, TypeVar
 
 from app.core.exceptions import NotFoundException

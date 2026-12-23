@@ -1,6 +1,6 @@
 """Organization-scoped job lifecycle endpoints (HR and company admin only)."""
 from typing import Annotated
-
+ 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

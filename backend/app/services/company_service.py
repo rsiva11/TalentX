@@ -1,4 +1,4 @@
-"""Recruitment company profile with organization-admin-only editing."""
+"""Recruitment company profile with organization-admin-only editing.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

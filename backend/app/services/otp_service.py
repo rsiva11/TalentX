@@ -1,4 +1,4 @@
-"""Redis-backed single-use OTP with HMAC digest and atomic verification."""
+"""Redis-backed single-use OTP with HMAC digest and atomic verification.""" 
 import hashlib
 import hmac
 import json

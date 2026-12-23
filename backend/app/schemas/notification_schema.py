@@ -1,4 +1,4 @@
-"""User-scoped notifications; no private HR notes or raw secrets in messages."""
+"""User-scoped notifications; no private HR notes or raw secrets in messages.""" 
 from datetime import datetime
 from enum import StrEnum
 

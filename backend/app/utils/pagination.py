@@ -9,7 +9,7 @@ from app.schemas.query_schema import ListQuery
 from app.schemas.response import PaginatedResponse
 from app.utils.responses import paginated_response
 
-T = TypeVar("T", bound=BaseModel)
+T = TypeVar("T", bound=BaseModel) 
 
 
 async def fetch_page(

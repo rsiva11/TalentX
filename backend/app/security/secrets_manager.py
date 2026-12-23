@@ -1,4 +1,4 @@
-
+ 
 """TalentX secrets and encryption management."""
 
 from functools import lru_cache

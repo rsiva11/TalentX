@@ -1,4 +1,4 @@
-"""Reusable list-query parameters; domain services supply field allowlists."""
+"""Reusable list-query parameters; domain services supply field allowlists.""" 
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator

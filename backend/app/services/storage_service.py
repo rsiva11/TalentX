@@ -1,4 +1,4 @@
-"""Tenant-scoped GridFS storage for TalentX recruitment documents.
+"""Tenant-scoped GridFS storage for TalentX recruitment documents. 
 
 Only trusted, authorized application services should construct this class.
 Do not pass tenant_id directly from an untrusted HTTP request. GridFS operations

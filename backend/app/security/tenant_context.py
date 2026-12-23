@@ -1,4 +1,4 @@
-"""Resolve tenant access from approved organizations and active DB memberships."""
+"""Resolve tenant access from approved organizations and active DB memberships.""" 
 from dataclasses import dataclass
 
 from bson import ObjectId

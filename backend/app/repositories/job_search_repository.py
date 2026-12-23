@@ -1,6 +1,6 @@
 """Public search: return only published jobs from currently approved organizations."""
 import re
-
+ 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

@@ -1,4 +1,4 @@
-"""Build MongoDB queries from validated values and trusted domain allowlists."""
+"""Build MongoDB queries from validated values and trusted domain allowlists.""" 
 import math
 import re
 from collections.abc import Collection, Sequence

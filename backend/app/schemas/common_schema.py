@@ -1,4 +1,4 @@
-"""Shared API validation and MongoDB serialization primitives."""
+"""Shared API validation and MongoDB serialization primitives.""" 
 from datetime import datetime, timezone
 from typing import Annotated
 

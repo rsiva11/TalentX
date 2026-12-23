@@ -1,4 +1,4 @@
-"""Dead-letter integration placeholder (fail closed, not silently discarded)."""
+"""Dead-letter integration placeholder (fail closed, not silently discarded).""" 
 
 
 def route_failed_task(*_args, **_kwargs) -> None:

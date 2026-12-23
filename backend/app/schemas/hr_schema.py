@@ -1,4 +1,4 @@
-"""HR invitation lifecycle; only Company Admin may issue, revoke or resend."""
+"""HR invitation lifecycle; only Company Admin may issue, revoke or resend.""" 
 from datetime import datetime
 from typing import Literal
 

@@ -1,5 +1,5 @@
 """Candidate support portal and separately authorized platform supporter endpoints."""
-from typing import Annotated
+from typing import Annotated 
 from fastapi import APIRouter, Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 

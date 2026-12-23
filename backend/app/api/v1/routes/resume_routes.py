@@ -1,7 +1,7 @@
 """Candidate-owned resume upload, list, download and delete endpoints."""
 from typing import Annotated
 from urllib.parse import quote
-
+ 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

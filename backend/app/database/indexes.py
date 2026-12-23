@@ -3,7 +3,7 @@ from pymongo import ASCENDING, DESCENDING, IndexModel
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.collections import CollectionName
-
+ 
 
 TENANT_COLLECTIONS = (
     CollectionName.ORGANIZATIONS, CollectionName.MEMBERSHIPS,

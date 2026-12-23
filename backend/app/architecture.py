@@ -1,4 +1,4 @@
-"""TalentX 12-layer architecture map and declared integration boundaries.
+"""TalentX 12-layer architecture map and declared integration boundaries. 
 
 This registry describes module ownership, not readiness of unfinished modules.
 Inference engineering (latency, quality, throughput, cost, fallbacks) is a

@@ -1,5 +1,5 @@
 from math import ceil
-from typing import Any, TypeVar
+from typing import Any, TypeVar 
 
 from app.schemas.response import (
     ErrorDetail, ErrorResponse, PaginatedResponse, PaginationMeta, SuccessResponse,

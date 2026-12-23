@@ -1,4 +1,4 @@
-"""Tenant-authorized job creation, editing, publishing and closing."""
+"""Tenant-authorized job creation, editing, publishing and closing.""" 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 

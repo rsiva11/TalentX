@@ -1,6 +1,6 @@
 """Assign trusted request correlation IDs without accepting arbitrary client input."""
 import logging
-import re
+import re 
 import time
 from uuid import uuid4
 

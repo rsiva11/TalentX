@@ -1,7 +1,7 @@
 """Authenticated user inbox; only the recipient can read notifications."""
 from typing import Annotated
 
-from bson import ObjectId
+from bson import ObjectId 
 from fastapi import APIRouter, Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel

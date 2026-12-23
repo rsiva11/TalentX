@@ -1,5 +1,5 @@
 """Candidate builder template selection, draft management and PDF/DOCX exports."""
-from typing import Annotated
+from typing import Annotated 
 from urllib.parse import quote
 
 from bson import ObjectId

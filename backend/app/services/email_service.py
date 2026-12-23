@@ -1,4 +1,4 @@
-"""MCP-only email delivery via locally isolated stdio tool server."""
+"""MCP-only email delivery via locally isolated stdio tool server.""" 
 import sys
 from datetime import timedelta
 

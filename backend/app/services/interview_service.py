@@ -1,4 +1,4 @@
-"""Interview invitations expire 24 hours after HR email delivery."""
+"""Interview invitations expire 24 hours after HR email delivery.""" 
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId

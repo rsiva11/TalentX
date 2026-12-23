@@ -1,6 +1,6 @@
 """Transport boundary for HR invitation workflows."""
 from bson import ObjectId
-
+ 
 from app.core.exceptions import BadRequestException
 from app.schemas.hr_schema import (
     HRAcceptInviteRequest, HRActivationResponse, HRInviteRequest, HRInviteResponse,

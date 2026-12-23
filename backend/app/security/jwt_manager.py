@@ -1,4 +1,4 @@
-"""Strictly separated, signed access and refresh JWTs."""
+"""Strictly separated, signed access and refresh JWTs.""" 
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 

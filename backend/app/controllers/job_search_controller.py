@@ -4,7 +4,7 @@ from bson import ObjectId
 from app.schemas.job_schema import EmploymentType, WorkMode
 from app.services.job_search_service import JobSearchService
 from app.utils.responses import success_response
-
+ 
 
 class JobSearchController:
     def __init__(self, service: JobSearchService):

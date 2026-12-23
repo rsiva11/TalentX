@@ -1,6 +1,6 @@
 """Candidate-only job submission and personal application access."""
 from typing import Annotated
-
+ 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

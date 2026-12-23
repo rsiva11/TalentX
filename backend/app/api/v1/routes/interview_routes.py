@@ -1,6 +1,6 @@
 """HR interview invitations, candidate attendance, and recruitment feedback."""
 from typing import Annotated
-
+ 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
