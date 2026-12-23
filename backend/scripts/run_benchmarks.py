@@ -63,7 +63,12 @@ def benchmark_model(key: str, iterations: int, max_new_tokens: int) -> dict:
     # Cold model loading is measured separately. Failed loads are NOT retried.
     loading_started = perf_counter()
     loader.load(key)
-    load_seconds = round(perf_counter() - loading_started, 3)
+    load_seconds = (
+        None if settings.inference_runtime == "ollama"
+        else round(perf_counter() - loading_started, 3)
+    )
+    # Ollama loads weights on the first HTTP generation request. Record
+    # that latency as part of the first generation, not a fake pre-load time.
     provider = LocalCausalProvider(loader, key)
     latencies, matched, tokens = [], 0, 0
     started = perf_counter()

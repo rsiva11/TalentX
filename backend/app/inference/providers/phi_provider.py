@@ -23,7 +23,12 @@ class LocalCausalProvider:
         token_limit = min(max_new_tokens or spec.max_new_tokens, spec.max_new_tokens)
         with self.loader.use_language_model(self.key) as loaded:
             runtime = getattr(self.loader.settings, "inference_runtime", "transformers")
-            if runtime == "gguf":
+            if runtime == "ollama":
+                from app.inference.providers.ollama_provider import OllamaProvider
+                result = OllamaProvider(self.loader.settings).generate(
+                    self.key, prompt, token_limit,
+                )
+            elif runtime == "gguf":
                 result = self._generate_gguf(
                     loaded, spec, prompt, token_limit,
                 )

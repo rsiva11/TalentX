@@ -24,9 +24,9 @@ def check_headroom(
     gpu_free_gib: float | None = None,
     runtime: str = "transformers",
 ) -> dict:
-    if runtime not in ("transformers", "gguf"):
+    if runtime not in ("transformers", "gguf", "ollama"):
         raise ValueError("Unknown inference runtime")
-    if runtime == "gguf" and device != "cpu":
+    if runtime in ("gguf", "ollama") and device != "cpu":
         raise ValueError("The quantized laptop profile requires CPU")
     if model not in CPU_AVAILABLE_GIB:
         raise ValueError("Unknown benchmark model")
@@ -42,7 +42,7 @@ def check_headroom(
         system_available_gib = psutil.virtual_memory().available / (1024 ** 3)
     if device == "cpu":
         required_gib = (
-            GGUF_CPU_AVAILABLE_GIB[model] if runtime == "gguf"
+            GGUF_CPU_AVAILABLE_GIB[model] if runtime in ("gguf", "ollama")
             else CPU_AVAILABLE_GIB[model]
         )
         if system_available_gib < required_gib:

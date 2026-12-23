@@ -37,6 +37,10 @@ class ModelLoader:
     @property
     def cached_keys(self) -> tuple[str, ...]:
         with self._lock:
+            # Ollama releases weights after every request (keep_alive=0).
+            # A cached handle is not evidence that a model is loaded.
+            if getattr(self.settings, "inference_runtime", "") == "ollama":
+                return ()
             return tuple(self._models)
 
     @contextmanager
@@ -138,7 +142,11 @@ class ModelLoader:
             if self._active_language_key is not None:
                 self._unload_language_models()
             runtime = getattr(self.settings, "inference_runtime", "transformers")
-            if runtime == "gguf":
+            if runtime == "ollama":
+                # The Ollama server owns native CPU weights. Only this small
+                # local model selector is cached in our Python process.
+                loaded = {"model_key": key}
+            elif runtime == "gguf":
                 loaded = self._load_gguf_model(key, spec)
             elif runtime == "transformers":
                 loaded = self._load_transformers_model(spec, prepare_cache(self.settings))

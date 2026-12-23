@@ -266,7 +266,11 @@ class Settings(BaseSettings):
 
     # Default to memory-mapped 4-bit GGUF checkpoints on laptops.
     # Set "transformers" only on a machine with sufficient RAM/VRAM.
-    inference_runtime: Literal["gguf", "transformers"] = "gguf"
+    inference_runtime: Literal["ollama", "gguf", "transformers"] = "ollama"
+
+    # Separate local Ollama daemon avoids platform-dependent llama-cpp-python
+    # wheel ISA crashes such as Windows 0xC000001D.
+    ollama_base_url: str = "http://127.0.0.1:11434"
 
     inference_gguf_context_tokens: int = Field(default=1024, ge=512, le=2048)
 
@@ -545,6 +549,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_configuration(self) -> "Settings":
+
+        # Ollama needs no API key. Never send recruitment text to a
+        # configurable remote or cloud Ollama endpoint.
+        if self.ollama_base_url.rstrip("/") not in {
+            "http://127.0.0.1:11434", "http://localhost:11434",
+        }:
+            raise ValueError("Ollama endpoint must be local loopback port 11434")
 
         if self.app_env != ACTIVE_ENV:
             raise ValueError(

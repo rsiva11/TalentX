@@ -40,7 +40,9 @@ class InferenceGateway:
         # Do not load Phi after SmolLM fails on a low-RAM GGUF host.
         # Switching models requires unloading the previous model under a lock,
         # but cross-model failover on a laptop still risks memory pressure.
-        gguf = getattr(self.manager.settings, "inference_runtime", "transformers") == "gguf"
+        gguf = getattr(
+            self.manager.settings, "inference_runtime", "transformers"
+        ) in ("gguf", "ollama")
         secondary = fallback_for(
             initial,
             enabled=self.manager.settings.inference_fallback_enabled and not gguf,
