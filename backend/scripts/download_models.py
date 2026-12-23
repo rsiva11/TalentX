@@ -59,7 +59,7 @@ def main():
     parser.add_argument("--models", nargs="+", choices=list(model_registry()),
                         default=["smollm", "bge"])
     parser.add_argument(
-        "--runtime", choices=["gguf", "transformers"], default=None,
+        "--runtime", choices=["ollama", "gguf", "transformers"], default=None,
         help="Override the configured language-model runtime for downloading only",
     )
     args = parser.parse_args()
@@ -67,7 +67,9 @@ def main():
     if settings.hf_hub_offline:
         parser.error("Disable HF_HUB_OFFLINE to fetch missing weights")
     runtime = args.runtime or settings.inference_runtime
-    # Only required for Transformers checkpoints, BGE and Whisper.
+    # Both Ollama and the native GGUF runtime consume the *same* local
+    # Q4_K_M checkpoint. Transformers needs separate safetensors weights.
+    # Only BGE/Whisper or explicit Transformers mode need HF's old cache.
     cache = prepare_cache(settings)
     for key in args.models:
         spec = model_registry()[key]
@@ -77,13 +79,13 @@ def main():
             import whisper
             print("Downloading Whisper base to", cache / "whisper")
             whisper.load_model("base", download_root=str(cache / "whisper"), device="cpu")
-        elif spec.kind == "causal_lm" and runtime == "gguf":
+        elif spec.kind == "causal_lm" and runtime in ("ollama", "gguf"):
             destination = settings.gguf_path / key
             print("Downloading quantized Q4_K_M checkpoint", key, spec.gguf_repo, flush=True)
             saved = download_gguf_model(spec, destination)
             print("Saved at", saved, flush=True)
         else:
-            print("Downloading required Transformers files for", key, spec.model_id, "into", cache)
+            print("Downloading required Hugging Face files for", key, spec.model_id, "into", cache)
             download_hf_snapshot(spec.model_id, cache)
         print("Cached", key)
 

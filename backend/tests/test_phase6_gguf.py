@@ -115,6 +115,23 @@ class RegistryAndMemoryTests(unittest.TestCase):
                 with self.assertRaisesRegex(InferenceUnavailable, "GGUF checkpoint missing"):
                     loader.load("smollm")
 
+    def test_ollama_downloader_selects_gguf_not_transformers(self):
+        import ast
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "scripts" /
+                  "download_models.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        conditions = [
+            node.test for node in ast.walk(tree)
+            if isinstance(node, ast.If)
+            and "causal_lm" in ast.unparse(node.test)
+            and "runtime" in ast.unparse(node.test)
+        ]
+        self.assertEqual(len(conditions), 1)
+        self.assertIn('"ollama"', ast.unparse(conditions[0]))
+        self.assertIn('"gguf"', ast.unparse(conditions[0]))
+        self.assertIn("download_gguf_model(spec, destination)", source)
+
     def test_downloader_is_single_file_not_transformers_snapshot(self):
         import ast
         path = Path(__file__).resolve().parents[1] / "scripts" / "download_models.py"

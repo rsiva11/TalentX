@@ -243,3 +243,22 @@ can be selected using `OLLAMA_LLM_LIBRARY=cpu`; this requires restarting
 the Ollama application after setting the variable. See
 https://docs.ollama.com/troubleshooting for Windows details.
 Real runtime success on your CPU still requires the local smoke test.
+
+### Phi GGUF downloader fix
+
+The `INFERENCE_RUNTIME=ollama` download branch now selects the same Q4_K_M
+file as `INFERENCE_RUNTIME=gguf`. Earlier releases incorrectly treated
+`ollama` as `transformers`, logging `Cached phi` after fetching unrelated
+safetensors metadata. Pull the latest `main` before downloading Phi:
+
+```powershell
+git pull --ff-only origin main
+cd backend
+python scripts/download_models.py --models phi
+python scripts/setup_ollama_models.py --models phi
+python scripts/check_inference_runtime.py
+```
+
+There is no need to erase any existing Hugging Face cache or redownload
+SmolLM2. Do not benchmark Phi until available system memory exceeds the
+configured 4.75 GiB preflight threshold, and close other applications first.
