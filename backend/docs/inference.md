@@ -329,3 +329,25 @@ supply a short WAV of someone speaking the word "recruitment":
 A 2 GiB free physical-memory preflight prevents loading Whisper when the
 laptop is already under heavy memory pressure. The script uses a temporary
 directory; it does not record from your microphone and does not load Ollama.
+
+### Step 63 — Piper TTS smoke test
+
+The configured voice is the allowlisted Rhasspy English (US) Lessac medium
+ONNX voice. Download both the ONNX weights and matching JSON configuration,
+then call TalentX's real PiperProvider and validate the generated WAV structure.
+No personal audio is used, and this does not depend on Ollama or the microphone.
+
+```powershell
+cd D:\TalentX\backend
+python scripts/download_piper_voice.py
+python scripts/check_piper.py
+start storage\tests\piper_smoke.wav
+```
+
+The WAV output is synthetic and stored at `storage/tests/piper_smoke.wav`.
+The source voice artifacts are from
+https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium .
+Review the Piper software and specific voice model licenses before deployment.
+The test enforces a 2 GiB free-RAM threshold and verifies the mono WAV sample
+rate, positive frame count and duration, but intelligibility still requires
+listening to the recording.
