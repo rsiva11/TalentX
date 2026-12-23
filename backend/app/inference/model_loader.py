@@ -53,7 +53,8 @@ class ModelLoader:
                     tokenizer = AutoTokenizer.from_pretrained(spec.model_id, **options)
                     model = AutoModelForCausalLM.from_pretrained(
                         spec.model_id, attn_implementation="eager",
-                        torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+                        dtype=torch.float16 if device == "cuda" else torch.float32,
+                        low_cpu_mem_usage=True,
                         **options,
                     ).to(device).eval()
                     loaded = (tokenizer, model, device)
