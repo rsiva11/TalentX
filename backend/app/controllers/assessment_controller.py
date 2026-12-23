@@ -6,7 +6,7 @@ class AssessmentController:
     def __init__(self, service: AssessmentService):
         self.service = service
 
-async def create(self, token, tenant_id, body):
+    async def create(self, token, tenant_id, body):
         return await self.service.create(token, tenant_id, body)
 
     async def list_for_job(self, token, tenant_id, job_id):

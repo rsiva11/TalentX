@@ -6,7 +6,7 @@ class InterviewController:
     def __init__(self, service: InterviewService):
         self.service = service
 
-async def schedule(self, token, tenant_id, body):
+    async def schedule(self, token, tenant_id, body):
         return await self.service.schedule(token, tenant_id, body)
 
     async def organization_list(self, token, tenant_id, limit, offset):

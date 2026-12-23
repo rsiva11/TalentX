@@ -24,7 +24,7 @@ class HRController:
         result = await self.service.activate(token=data.token, full_name=data.full_name, password=data.password)
         return success_response(result, "HR account activated")
 
-async def list_invitations(self, *, token, tenant_id):
+    async def list_invitations(self, *, token, tenant_id):
         return await self.service.list_invitations(token=token, tenant_id=tenant_id)
 
     async def revoke_invitation(self, *, token, tenant_id, invitation_id):

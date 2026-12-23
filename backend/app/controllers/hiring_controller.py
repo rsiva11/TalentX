@@ -6,7 +6,7 @@ class HiringController:
     def __init__(self, service: HiringService):
         self.service = service
 
-async def recommend(self, token, tenant_id, body):
+    async def recommend(self, token, tenant_id, body):
         return await self.service.recommend(token, tenant_id, body)
 
     async def list(self, token, tenant_id, status_filter, limit, offset):

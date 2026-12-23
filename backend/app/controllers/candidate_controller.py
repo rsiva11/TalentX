@@ -39,7 +39,7 @@ class CandidateProfileController:
     async def delete(self, token: str):
         await self.service.delete(token)
 
-async def upload_picture(self, token: str, file):
+    async def upload_picture(self, token: str, file):
         return await self.service.upload_picture(token, file)
 
     async def get_picture(self, token: str):
