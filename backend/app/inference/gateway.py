@@ -49,8 +49,9 @@ class InferenceGateway:
         started = perf_counter()
         attempts = 0
         errors: list[str] = []
+        retries = 0 if gguf else self.manager.settings.inference_max_retries
         for key in choices:
-            for index in range(self.manager.settings.inference_max_retries + 1):
+            for index in range(retries + 1):
                 attempts += 1
                 try:
                     output = await self.manager.policy.run(
@@ -82,7 +83,7 @@ class InferenceGateway:
                         # Missing checkpoint, missing wheel or unsafe RAM is not transient.
                         raise
                     errors.append(type(exc).__name__)
-                    if index < (0 if gguf else self.manager.settings.inference_max_retries):
+                    if index < retries:
                         await backoff(index + 1)
         raise InferenceUnavailable(
             "Local inference unavailable on all configured models: " + ", ".join(errors)

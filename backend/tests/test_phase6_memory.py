@@ -35,7 +35,7 @@ class MemoryPolicyTests(unittest.TestCase):
                   "scripts" / "run_benchmarks.py").read_text(encoding="utf-8")
         self.assertNotIn("InferenceGateway", source)
         self.assertIn("subprocess.run(", source)
-        self.assertIn("check_headroom(key, device)", source)
+        self.assertIn("check_headroom(key, device, runtime=settings.inference_runtime)", source)
         self.assertIn('default=["smollm"]', source)
 
     def test_benchmark_worker_reports_skip_without_loading(self):
