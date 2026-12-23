@@ -291,3 +291,18 @@ python scripts/check_bge_embeddings.py
 To avoid system lag, the smoke script refuses to load BGE when less than 2 GiB
 physical RAM is available. It does not load SmolLM2 or Phi. When this passes,
 proceed to a separate local ChromaDB persistence and tenant-isolation check.
+
+### Step 65 — Local ChromaDB persistence and tenant isolation smoke test
+
+After BGE passes, run:
+
+```powershell
+python scripts/check_chromadb.py
+```
+
+The script uses BGE to embed **synthetic** job-related text in a **temporary**
+ChromaDB index, checks tenant A and B isolation, reopens the index to validate
+persistence, and checks that deleting A does not delete B. This does not touch
+MongoDB or the production Chroma index (`storage/chromadb`). Only run with at
+least 2 GiB physical RAM available. Real MongoDB-to-Chroma ingestion and live
+recruitment permissions still require separate end-to-end tests.
