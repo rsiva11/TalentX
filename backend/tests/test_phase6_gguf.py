@@ -128,8 +128,14 @@ class RegistryAndMemoryTests(unittest.TestCase):
             and "runtime" in ast.unparse(node.test)
         ]
         self.assertEqual(len(conditions), 1)
-        self.assertIn('"ollama"', ast.unparse(conditions[0]))
-        self.assertIn('"gguf"', ast.unparse(conditions[0]))
+        selected = next(
+            node for node in ast.walk(conditions[0])
+            if isinstance(node, ast.Compare)
+            and isinstance(node.left, ast.Name)
+            and node.left.id == "runtime"
+        )
+        self.assertEqual(set(ast.literal_eval(selected.comparators[0])),
+                         {"ollama", "gguf"})
         self.assertIn("download_gguf_model(spec, destination)", source)
 
     def test_downloader_is_single_file_not_transformers_snapshot(self):
