@@ -6,7 +6,7 @@ claim that MongoDB/Redis/SMTP end-to-end integration is proven.
 | Step | Domain | Evidence |
 | --- | --- | --- |
 | 45 | Candidate profile CRUD | Candidate routes, profile controller/service/repository |
-| 46 | Company/employee management | Company profile, HR invitation, tenant-scoped HR listing and status change |
+| 46 | Company recruitment profile and HR access | Organization-scoped company profile and invitation-only recruiter onboarding |
 | 47 | Job lifecycle | Job routes, controller, service/repository |
 | 48 | Job discovery | Published-only job search repository |
 | 49 | Job application | Candidate-only submission service/repository |
@@ -30,7 +30,7 @@ python -m unittest discover -s tests -p "test_phase5_*.py" -v
 ```
 
 These checks cover syntax, declared endpoints, profile schema sections,
-route/controller separation, and employee-management guard presence.
+route/controller separation, and exclusion of employee-management endpoints.
 
 ## Live-system acceptance checks required before sign-off
 
@@ -40,9 +40,9 @@ mailbox, and isolated candidate/company/HR/supporter accounts:
 1. Run all migrations and start Uvicorn; check OpenAPI generation and readiness.
 2. Candidate: register/verify/login, create/update/read/delete profile; modify
    skills, education, experience and upload/change profile picture.
-3. Company admin: approve/register/activate company; update profile; invite HR;
-   list employees, deactivate/reactivate HR; verify inactive HR cannot access the
-   tenant and a different company cannot manage them.
+3. Company admin: approve/register/activate company; update recruitment profile;
+   invite HR recruiters and manage their invitation lifecycle. Verify a different
+   organization cannot access the company's recruitment information or HR invites.
 4. HR: create/edit/publish/close job; candidate: search published-only jobs,
    apply once, observe status history and notifications.
 5. Candidate: upload real PDF/DOCX, download/delete; reject invalid files;
@@ -63,3 +63,12 @@ The MCP email server contained a leftover Git merge conflict in its interview
 invitation template. That conflict was resolved without changing the email
 message wording. Python syntax checks should run before attempting live email
 integration.
+
+## Scope clarification: recruitment platform only
+
+TalentX is for hiring and recruitment, not employee administration.
+Company administrators can edit their recruitment-company profile and invite
+HR recruiters for hiring workflows. HR invitation endpoints remain available.
+No company employee listing, employee-status editing, payroll or HRIS management
+endpoints are part of Phase 5. Candidate recruitment, job listings, assessments,
+interviews, hiring decisions, notifications and support are unchanged.

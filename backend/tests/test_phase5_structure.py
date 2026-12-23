@@ -22,8 +22,6 @@ ENDPOINTS = {
     46: [
         ("company_routes", "get", "/profile"),
         ("company_routes", "patch", "/profile"),
-        ("company_routes", "get", "/employees"),
-        ("company_routes", "patch", "/employees/{employee_id}/status"),
         ("hr_routes", "post", "/organizations/{tenant_id}/hr/invite"),
     ],
     47: [
@@ -152,13 +150,22 @@ class Phase5StructureTests(unittest.TestCase):
                     f"{path}:{line_number} contains an unresolved Git conflict",
                 )
 
-    def test_employee_management_has_tenant_and_role_guards(self):
-        service = (APP / "services" / "company_service.py").read_text(encoding="utf-8")
-        repository = (APP / "repositories" / "membership_repository.py").read_text(encoding="utf-8")
-        self.assertIn("Permission.MEMBERS_MANAGE", service)
-        self.assertIn("OrganizationRole.ORGANIZATION_ADMIN", service)
-        self.assertIn('"tenant_id": tenant_id, "user_id": user_id', repository)
-        self.assertIn('"role": "recruiter", "status": previous', repository)
+    def test_company_exposes_recruitment_profile_not_employee_management(self):
+        company_endpoints = route_endpoints(ROUTES / "company_routes.py")
+        self.assertEqual(company_endpoints, {
+            ("get", "/profile"), ("patch", "/profile"),
+        })
+        hr_endpoints = route_endpoints(ROUTES / "hr_routes.py")
+        self.assertIn(("post", "/organizations/{tenant_id}/hr/invite"), hr_endpoints)
+        self.assertIn(("post", "/hr/activate"), hr_endpoints)
+        for module in (
+            "controllers/company_controller.py", "services/company_service.py",
+            "schemas/company_schema.py", "repositories/membership_repository.py",
+        ):
+            source = (APP / module).read_text(encoding="utf-8")
+            self.assertNotIn("CompanyEmployee", source)
+            self.assertNotIn("set_recruiter_status", source)
+            self.assertNotIn("list_employees", source)
 
     def test_ats_uses_published_job_repository(self):
         source = (APP / "services" / "ats_service.py").read_text(encoding="utf-8")

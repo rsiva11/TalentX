@@ -63,16 +63,3 @@ Boundary regression check (from `backend/`):
 python -m pytest tests/test_route_boundaries.py
 ```
 
-## Phase 5 company employee administration
-
-Company administrators can list their active and inactive HR recruiter memberships
-and deactivate/reactivate individual employees. These API operations **never**
-accept role changes, mutate global user authentication status, or touch a
-membership in a different tenant. HR accounts are created through the
-organization admin's email invitation flow.
-
-- `GET /api/v1/organizations/{tenant_id}/employees` (admin only).
-- `PATCH /api/v1/organizations/{tenant_id}/employees/{employee_id}/status`
-  with `{"status": "active"}` or `{"status": "inactive"}`.
-- A deactivated membership immediately loses tenant access on subsequent
-  `resolve_tenant_context` checks; restoring it requires company admin access.
