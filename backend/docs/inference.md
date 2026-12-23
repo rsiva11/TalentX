@@ -14,19 +14,16 @@ uv sync
 uv pip install -r requirements-inference.txt
 ```
 
-For the **recommended quantized CPU inference** on a Windows Ryzen laptop,
-install a prebuilt `llama-cpp-python` CPU wheel (do not compile it on a low-RAM
-machine):
+For **Windows CPU GGUF inference**, use the official
+[Ollama for Windows](https://ollama.com/download/windows) application. The
+default `INFERENCE_RUNTIME=ollama` accesses its loopback-only HTTP API.
+No `llama-cpp-python` wheel is needed: some Windows wheels raise
+`0xC000001D` (illegal CPU instruction) on processors without their compiled
+instruction sets. `llama-cpp-python` remains an opt-in legacy runtime
+(`INFERENCE_RUNTIME=gguf`) for hardware with a compatible wheel.
 
-```powershell
-uv pip install --only-binary llama-cpp-python "llama-cpp-python>=0.3,<1" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-```
-
-If there is no wheel for your exact Windows/Python installation, the command
-will fail safely without compiling; see the upstream installation instructions.
-`llama-cpp-python` can be installed separately from PyTorch and Transformers.
-Only Whisper and BGE need those respective dependencies; a GPU build of Torch
-is **not** required for GGUF text inference. Piper
+Only Whisper and BGE need their respective PyTorch dependencies; a CUDA
+GPU is **not** required for Ollama CPU text inference. Piper
 1.9+ uses `from piper_tts import PiperVoice`. Use the project's chosen
 license review process: Piper is GPL-3.0-licensed, and each Hugging Face
 checkpoint and voice has its own license. For Whisper, **ffmpeg** must be
@@ -34,7 +31,7 @@ installed and available on PATH.
 
 The existing `.env` must contain valid MongoDB URI, JWT secret and Fernet
 key. Copy the new **Phase 6 variables** from `.env.example`. Configuration
-defaults to `INFERENCE_RUNTIME=gguf` and `INFERENCE_DEVICE=cpu` using
+defaults to `INFERENCE_RUNTIME=ollama` and `INFERENCE_DEVICE=cpu` using
 **4-bit Q4_K_M checkpoints**, 1024-token context, 3 CPU threads, 64-token
 batching, and one concurrent request. This is a low-memory development
 configuration, not a guarantee that every 16-GB laptop can run Phi.
@@ -43,11 +40,11 @@ For optional full-precision inference on a larger machine, explicitly set
 
 ## Step-by-step model setup
 
-1. **59 – caching:** ModelLoader lazily loads language models from local GGUF
-   files under `storage/models/gguf`, and releases the previous language model
-   when switching. BGE and Whisper retain their separate Hugging Face caches
-   under `HF_HOME`. Nothing downloads at API startup. Set
-   `HF_HUB_OFFLINE=true` after the initial downloads if desired.
+1. **59 – caching:** ModelLoader uses local Ollama handles on Windows and
+   passes `keep_alive=0` so Ollama releases weights after each response.
+   For the opt-in native GGUF runtime, the model loader maintains one active
+   model. BGE/Whisper keep their separate HF caches. Nothing downloads at
+   API startup. Set `HF_HUB_OFFLINE=true` after downloads if desired.
 2. **60 – SmolLM2:** `HuggingFaceTB/SmolLM2-1.7B-Instruct` using official
    `HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF` Q4_K_M (about 1.06 GB on disk).
 3. **61 – Phi-3.5:** `microsoft/Phi-3.5-mini-instruct` using
@@ -68,10 +65,11 @@ For optional full-precision inference on a larger machine, explicitly set
 9. **67 – JSON:** `InferenceGateway.generate_json(prompt, PydanticModel)`
    with strict Pydantic validation. Invalid JSON is rejected, not silently
    repaired or trusted as a hiring decision.
-10. **68 – reliability:** GGUF permits only one concurrent generation;
-    no retries or cross-model fallback are attempted on the low-memory runtime.
-    Other runtimes retain bounded retries and fallback. A timed-out thread
-    retains its semaphore until it finishes; Python cannot forcibly stop it.
+10. **68 – reliability:** Ollama and GGUF each permit one concurrent text
+    generation; no automatic retries or cross-model fallbacks on the low-memory
+    runtime. Other runtimes retain bounded retries and fallback. A timed-out
+    Python worker is not force-cancelled; Ollama handles native execution in
+    a separate process rather than in a Python llama-cpp wheel.
 11. **69 – benchmarking:** see below.
 12. **70 – prompts:** immutable `app/prompts/templates/v1/*.jinja2`, registry,
     StrictUndefined rendering and SHA-256 version digest.
@@ -130,7 +128,7 @@ through gateway fallback. It measures cold-load time separately from generation
 latency. If available RAM is too low, that model is **skipped** and the report
 clearly says why, rather than repeatedly loading checkpoints.
 
-For the default **GGUF Q4_K_M CPU** loader, the protective preflight requires
+For the default **Ollama/GGUF Q4_K_M CPU** profiles, the protective preflight requires
 approximately **3.0 GiB currently available RAM** for SmolLM2 and
 **4.75 GiB currently available RAM** for Phi. These thresholds are conservative
 estimates, not a guarantee against system lag. The old FP32 Transformers
@@ -150,7 +148,8 @@ python scripts/run_benchmarks.py --models phi --iterations 1
 
 The script enforces a 600-second hard subprocess timeout per model by default;
 `--timeout-seconds` changes that limit. Use
-`--max-new-tokens 16` (the safe default) to limit output length. The default GGUF loader never keeps both language models in memory at once.
+`--max-new-tokens 16` (the safe default) to limit output length. The Ollama integration uses `keep_alive=0` and serializes calls; the native
+GGUF loader also prevents both language models staying resident at once.
 For normal API inference, resource-exhaustion failures and timeouts suppress
 retries/fallback, since timed-out inference threads cannot be force-killed.
 
@@ -181,15 +180,66 @@ codecs, SMTP, MongoDB or real Chroma persistence are operational.
 
 1. Close any earlier benchmark process and other memory-intensive applications.
 2. From `D:\TalentX`, run `git pull --ff-only origin main`.
-3. Ensure `backend/.env` contains `INFERENCE_RUNTIME=gguf`,
+3. Ensure `backend/.env` contains `INFERENCE_RUNTIME=ollama`,
    `INFERENCE_DEVICE=cpu`, and `INFERENCE_GGUF_CONTEXT_TOKENS=1024`.
-4. Install the Windows CPU wheel above. Download SmolLM2 GGUF first,
-   then optionally Phi if you have adequate free RAM.
-5. Run `python scripts/run_benchmarks.py --models smollm --iterations 1`
-   before benchmarking Phi separately.
+4. Install the official Ollama Windows app and launch its local server.
+   Run `python scripts/setup_ollama_models.py --models smollm` to register the
+   already-downloaded SmolLM2 GGUF. Optionally register Phi later.
+5. Check `python scripts/check_inference_runtime.py`, then run
+   `python scripts/run_benchmarks.py --models smollm --iterations 1`.
 
 **Always inspect actual Windows Task Manager RAM and CPU load.** File sizes
 are not model memory footprints. A 16-GB laptop with 5.98 GiB free may run
 SmolLM2 Q4 comfortably, while Phi Q4 may still cause paging/lag if other
 software occupies memory. If free RAM drops below the preflight threshold,
 the benchmark skips loading automatically.
+
+## Resolve Windows `0xC000001D`: Ollama CPU runtime (recommended)
+
+`0xC000001D` is Windows `STATUS_ILLEGAL_INSTRUCTION` and can occur when a
+native `llama-cpp-python` wheel uses unavailable CPU instructions. This is
+not an out-of-memory exception and redownloading the GGUF file does not fix it.
+The Ryzen 5 7520U supports AVX2 but not every newer instruction set a wheel
+may have been compiled for.
+
+The existing SmolLM2 Q4_K_M checkpoint can be **reused** from
+`storage/models/gguf/smollm/` without downloading it again.
+
+1. Install Ollama from https://ollama.com/download/windows and launch it.
+   Verify PowerShell command `ollama --version`. Ollama must serve
+   `http://127.0.0.1:11434` locally.
+2. In `backend/.env`, explicitly replace any old `INFERENCE_RUNTIME=gguf`
+   with `INFERENCE_RUNTIME=ollama`; set `INFERENCE_DEVICE=cpu`.
+3. Register the downloaded checkpoint:
+
+```powershell
+cd D:\TalentX\backend
+python scripts/setup_ollama_models.py --models smollm
+python scripts/check_inference_runtime.py
+python scripts/run_benchmarks.py --models smollm --iterations 1
+```
+
+4. Only if that succeeds and Windows has enough free memory:
+
+```powershell
+python scripts/download_models.py --models phi
+python scripts/setup_ollama_models.py --models phi
+python scripts/run_benchmarks.py --models phi --iterations 1
+```
+
+`setup_ollama_models.py` creates an Ollama model tag from the **specific
+allowlisted local GGUF file**; no extra model checkpoint is downloaded by the
+script. Ollama may import/copy model data to its own content-addressed storage,
+requiring additional disk space. A 404 response from the Ollama API usually
+means the tag was not created yet.
+
+The provider sends `num_gpu=0`, `num_thread=3`, `num_ctx=1024`, and
+`keep_alive=0` to request conservative CPU execution and immediate model
+unloading. It uses only loopback port 11434 and cannot call the Ollama cloud
+endpoint. Keep Ollama bound to loopback and do not expose this port over LAN.
+
+If Ollama itself fails with an illegal instruction, its supported CPU backends
+can be selected using `OLLAMA_LLM_LIBRARY=cpu`; this requires restarting
+the Ollama application after setting the variable. See
+https://docs.ollama.com/troubleshooting for Windows details.
+Real runtime success on your CPU still requires the local smoke test.
