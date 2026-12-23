@@ -144,6 +144,14 @@ class Phase5StructureTests(unittest.TestCase):
                             f"{path.name}:{node.lineno} constructs a service",
                         )
 
+    def test_no_unresolved_merge_conflicts(self):
+        for path in sorted(APP.rglob("*.py")):
+            for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertFalse(
+                    line.startswith(("<<<<<<< ", "=======", ">>>>>>> ")),
+                    f"{path}:{line_number} contains an unresolved Git conflict",
+                )
+
     def test_employee_management_has_tenant_and_role_guards(self):
         service = (APP / "services" / "company_service.py").read_text(encoding="utf-8")
         repository = (APP / "repositories" / "membership_repository.py").read_text(encoding="utf-8")

@@ -1,0 +1,17 @@
+name: Deployment - configuration required
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blocked-until-configured:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prevent accidental deployment
+        run: |
+          echo "Deployment is not configured. Add deployment credentials,"
+          echo "environment gates, and a rollout plan before enabling this workflow."
+          exit 1

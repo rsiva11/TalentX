@@ -56,3 +56,10 @@ mailbox, and isolated candidate/company/HR/supporter accounts:
 
 Do not mark deployment, email delivery, transaction safety, or security
 boundaries as live-verified until these scenarios pass with real dependencies.
+
+### Build blocker repaired
+
+The MCP email server contained a leftover Git merge conflict in its interview
+invitation template. That conflict was resolved without changing the email
+message wording. Python syntax checks should run before attempting live email
+integration.

@@ -142,11 +142,7 @@ async def send_interview_invitation(
         f"Scheduled start: {scheduled_at}\n"
         f"Interview link: {meeting_url}\n"
         f"Attend before: {expires_at} (24 hours after invitation).\n\n"
-<<<<<<< HEAD
         "Candidate portal: http://localhost:5173/candidate/interviews\n"
-=======
-        "Candidate portal: http://localhost:5173/candidate/interviews\n"     
->>>>>>> 6eacfce (fix errors)
         "Open TalentX, view your interview, and check in when your interview starts.\n"
         "If you need an alternative slot, contact the recruiter before the deadline.\n",
     )
