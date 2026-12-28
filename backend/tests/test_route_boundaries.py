@@ -120,3 +120,35 @@ def test_services_do_not_depend_on_http_controllers():
                 and node.module.startswith("app.controllers.")):
                 violations.append(f"{path.name}: controller import {node.module}")
     assert not violations, "\n".join(violations)
+
+
+def test_response_models_reference_imported_or_defined_names():
+    """Catch missing response schema imports before ASGI application startup."""
+    violations = []
+    for path in API_ROOT.rglob("*.py"):
+        module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        available = set()
+        for node in module.body:
+            if isinstance(node, ast.ImportFrom):
+                available.update(alias.asname or alias.name for alias in node.names)
+            elif isinstance(node, ast.Import):
+                available.update((alias.asname or alias.name.split(".")[0])
+                                 for alias in node.names)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                available.add(node.name)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                available.update(target.id for target in targets
+                                 if isinstance(target, ast.Name))
+        for endpoint in _endpoints(module):
+            for decorator in endpoint.decorator_list:
+                if not isinstance(decorator, ast.Call):
+                    continue
+                for keyword in decorator.keywords:
+                    if keyword.arg != "response_model":
+                        continue
+                    referenced = {name.id for name in ast.walk(keyword.value)
+                                  if isinstance(name, ast.Name)}
+                    for missing in referenced - available - {"list", "dict", "tuple", "set", "None"}:
+                        violations.append(f"{path.name}:{endpoint.lineno}: missing {missing}")
+    assert not violations, "\n".join(violations)
