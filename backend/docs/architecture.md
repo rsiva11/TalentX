@@ -1,5 +1,36 @@
 # TalentX architecture foundation
 
+## API separation-of-concerns contract
+
+The runtime call direction is:
+
+\`\`\`text
+main.py (FastAPI composition root)
+  -> api/v1/router.py (feature router registration)
+  -> api/v1/routes/* (URLs, dependencies, request validation)
+  -> controllers/* (service delegation, response envelopes)
+  -> services/* (authorization, domain rules, orchestration)
+  -> repositories/* (owner/tenant-scoped persistence)
+  -> MongoDB / Redis / ChromaDB / integrations
+\`\`\`
+
+**Models and schemas:** Pydantic classes in \`app.schemas\` validate
+request/response contracts. \`app.models\` is reserved for persistence/domain
+models, but many model files are currently scaffolds. MongoDB repositories
+currently persist dictionaries; do not invent duplicate ORM classes simply
+to enforce a literal "models -> schemas" runtime call chain.
+
+Controller-owned \`SuccessResponse\` envelopes preserve API response contracts.
+Raw file downloads may still assemble FastAPI \`Response\` objects in routes,
+because content type and download headers are HTTP transport concerns.
+
+Check this contract with:
+
+\`\`\`bash
+python -m pytest tests/test_route_boundaries.py tests/test_phase5_structure.py -v
+\`\`\`
+
+
 The application follows explicit API -> Controller -> Service -> Repository
 boundaries. Pydantic schemas validate input/output. Dependencies resolve
 the active database, Redis, configuration, and business services.
@@ -39,8 +70,8 @@ automated or exposed until policy enforcement is in place.
 
 ```text
 HTTP request
-  -> app.api (URL, authentication dependency, validation, HTTP response)
-  -> app.controllers (request workflow delegation)
+  -> app.api (URL, authentication dependency, validation)
+  -> app.controllers (request workflow delegation and response envelopes)
   -> app.services (domain rules, identity/tenant authorization)
   -> app.repositories (database queries scoped to permitted resources)
   -> MongoDB / other integrations
@@ -51,8 +82,8 @@ HTTP request
   instantiate services, query repositories, or access `controller.service`.
 - Controllers do not bypass services to reach MongoDB. Services retain security,
   permission, and tenant checks.
-- Raw download and file responses stay at the HTTP boundary; data reads and
-  mutations are delegated through controllers.
+- Raw downloads may use framework Response objects at the HTTP boundary; data reads
+  and mutations are delegated through controllers.
 - System health endpoints use the same API -> Controller -> Service split.
 - Placeholder modules for future TalentX layers remain untouched; an empty
   module does not imply an implemented feature.

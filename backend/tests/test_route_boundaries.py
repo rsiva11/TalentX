@@ -28,8 +28,7 @@ def test_routes_delegate_to_controllers():
     for path in API_ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for endpoint in _endpoints(tree):
-            # A route can parse HTTP input and format responses, but not invoke
-            # a domain service or reach through a controller to its service.
+            # HTTP input belongs here; response envelopes belong to controllers.
             for node in ast.walk(endpoint):
                 if isinstance(node, ast.Attribute) and node.attr == "service":
                     violations.append(f"{path.name}:{endpoint.lineno}: controller.service access")
@@ -38,3 +37,56 @@ def test_routes_delegate_to_controllers():
                     and node.func.id.endswith("Service")):
                     violations.append(f"{path.name}:{endpoint.lineno}: direct service creation")
     assert not violations, "\n".join(violations)
+
+
+def test_response_envelopes_belong_to_controllers():
+    """Routes delegate business results and response envelopes to controllers."""
+    violations = []
+    for path in API_ROOT.rglob("*.py"):
+        module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for endpoint in _endpoints(module):
+            for node in ast.walk(endpoint):
+                if (isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "success_response"):
+                    violations.append(f"{path.name}:{endpoint.lineno}: success_response in route")
+    assert not violations, "\n".join(violations)
+
+
+def test_registered_route_modules_do_not_import_repositories():
+    """Registered feature routes should depend on controllers, not repositories."""
+    app = API_ROOT.parent
+    version_router = app / "api" / "v1" / "router.py"
+    tree = ast.parse(version_router.read_text(encoding="utf-8"))
+    modules = {
+        node.module for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module
+        and node.module.startswith("app.api.v1.routes.")
+    }
+    violations = []
+    for module in modules:
+        path = app / (module.replace("app.", "").replace(".", "/") + ".py")
+        route_tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(route_tree):
+            if (isinstance(node, ast.ImportFrom) and node.module
+                and node.module.startswith(("app.repositories.", "app.engines.",
+                                            "app.security.tenant_context"))):
+                violations.append(f"{path.name}: inappropriate domain import {node.module}")
+        if not any(_endpoints(route_tree)):
+            violations.append(f"{path.name}: registered without endpoints")
+    assert not violations, "\n".join(violations)
+
+
+def test_main_is_application_composition_root():
+    """main.py registers the versioned API router."""
+    main = API_ROOT.parent / "main.py"
+    tree = ast.parse(main.read_text(encoding="utf-8"), filename=str(main))
+    assert any(isinstance(node, ast.ImportFrom)
+               and node.module == "app.api.v1.router"
+               for node in ast.walk(tree))
+    assert any(isinstance(node, ast.Call)
+               and isinstance(node.func, ast.Attribute)
+               and node.func.attr == "include_router"
+               and any(isinstance(arg, ast.Name) and arg.id == "api_router"
+                       for arg in node.args)
+               for node in ast.walk(tree))
