@@ -121,6 +121,11 @@ class ResumeService:
             raise BadRequestException("Resume integrity verification failed")
         return data, record["content_type"], record["filename"]
 
+    async def process(self, token: str, resume_id: ObjectId):
+        owner = await self._candidate(token)
+        from app.orchestration.workflows.resume_graph import process_candidate_resume
+        return await process_candidate_resume(self.db, owner, resume_id)
+
     async def delete(self, token: str, resume_id: ObjectId) -> None:
         owner = await self._candidate(token)
         record = await self.resumes.get(owner, resume_id)
@@ -131,4 +136,8 @@ class ResumeService:
             await self.bucket.delete(record["file_id"])
         except NoFile:
             pass
+        # The derived index must not retain a deleted candidate's searchable skills.
+        from app.database.chromadb import get_vector_store
+        if record.get("processing") is not None:
+            await get_vector_store().delete_source(str(owner), str(resume_id))
         await self.audit.record(AuditEvent.RESUME_DELETED, actor_id=owner, target_id=resume_id)

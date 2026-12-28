@@ -6,7 +6,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.controllers.resume_controller import ResumeController
+from app.agents.resume_processing.schemas import ResumeProfile\nfrom app.controllers.resume_controller import ResumeController
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
@@ -73,3 +73,9 @@ async def download_resume(resume_id: str, token: Token, control: Controller):
 async def delete_resume(resume_id: str, token: Token, control: Controller):
     await control.delete(token, oid(resume_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{resume_id}/process", response_model=SuccessResponse[ResumeProfile])
+async def process_resume(resume_id: str, token: Token, control: Controller):
+    """Candidate-authenticated, explicit opt-in LLM processing and private indexing."""
+    return await control.process(token, oid(resume_id))

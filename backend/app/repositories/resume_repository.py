@@ -48,3 +48,13 @@ class ResumeRepository:
             {"$set": {"processing": processing, "updated_at": datetime.now(timezone.utc)}},
         )
         return result.matched_count == 1
+
+    async def mark_indexed(self, candidate_id: ObjectId, resume_id: ObjectId,
+                           sha256: str) -> bool:
+        result = await self.collection.update_one(
+            {"_id": resume_id, "candidate_id": candidate_id, "sha256": sha256,
+             "processing.index_status": "pending"},
+            {"$set": {"processing.index_status": "indexed",
+                      "updated_at": datetime.now(timezone.utc)}},
+        )
+        return result.matched_count == 1

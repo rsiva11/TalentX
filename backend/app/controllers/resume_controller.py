@@ -23,3 +23,8 @@ class ResumeController:
 
     async def download(self, token: str, resume_id: ObjectId):
         return await self.service.download(token, resume_id)
+
+    async def process(self, token: str, resume_id: ObjectId):
+        return success_response(
+            await self.service.process(token, resume_id), "Resume processed and indexed"
+        )
