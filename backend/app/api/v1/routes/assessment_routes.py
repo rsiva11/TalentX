@@ -16,7 +16,6 @@ from app.schemas.assessment_schema import (
 )
 from app.schemas.response import SuccessResponse
 from app.services.assessment_service import AssessmentService
-from app.utils.responses import success_response
 
 router = APIRouter(tags=["Recruitment Assessments"])
 bearer = HTTPBearer(auto_error=False)
@@ -47,8 +46,7 @@ Controller = Annotated[AssessmentController, Depends(controller)]
 @router.post("/organizations/{tenant_id}/assessments", status_code=status.HTTP_201_CREATED,
              response_model=SuccessResponse[AssessmentManagement])
 async def create_assessment(tenant_id: str, body: AssessmentCreate, token: Token, control: Controller):
-    return success_response(await control.create(token, oid(tenant_id), body),
-                            "Assessment draft created")
+    return await control.create(token, oid(tenant_id), body)
 
 
 @router.post("/organizations/{tenant_id}/assessments/generate",
@@ -56,16 +54,13 @@ async def create_assessment(tenant_id: str, body: AssessmentCreate, token: Token
              response_model=SuccessResponse[AssessmentManagement])
 async def generate_mcq_draft(tenant_id: str, body: QuestionGenerationRequest,
                              token: Token, control: Controller):
-    return success_response(
-        await control.generate_draft(token, oid(tenant_id), body),
-        "AI assessment draft created; review answer key before publishing",
-    )
+    return await control.generate_draft(token, oid(tenant_id), body)
 
 
 @router.get("/organizations/{tenant_id}/jobs/{job_id}/assessments",
             response_model=SuccessResponse[list[AssessmentPublic]])
 async def job_assessments(tenant_id: str, job_id: str, token: Token, control: Controller):
-    return success_response(await control.list_for_job(token, oid(tenant_id), oid(job_id)))
+    return await control.list_for_job(token, oid(tenant_id), oid(job_id))
 
 
 @router.put("/organizations/{tenant_id}/assessments/{assessment_id}/review",
@@ -73,21 +68,21 @@ async def job_assessments(tenant_id: str, job_id: str, token: Token, control: Co
 async def review_generated_mcqs(tenant_id: str, assessment_id: str,
                                questions: list[AssessmentQuestionCreate],
                                token: Token, control: Controller):
-    return success_response(await control.review_ai_draft(
+    return await control.review_ai_draft(
         token, oid(tenant_id), oid(assessment_id), questions,
-    ), "AI question and answer key review recorded")
+    )
 
 
 @router.post("/organizations/{tenant_id}/assessments/{assessment_id}/publish",
              response_model=SuccessResponse[AssessmentPublic])
 async def publish_assessment(tenant_id: str, assessment_id: str, token: Token, control: Controller):
-    return success_response(await control.publish(token, oid(tenant_id), oid(assessment_id)))
+    return await control.publish(token, oid(tenant_id), oid(assessment_id))
 
 
 @router.post("/organizations/{tenant_id}/assessments/{assessment_id}/close",
              response_model=SuccessResponse[AssessmentPublic])
 async def close_assessment(tenant_id: str, assessment_id: str, token: Token, control: Controller):
-    return success_response(await control.close(token, oid(tenant_id), oid(assessment_id)))
+    return await control.close(token, oid(tenant_id), oid(assessment_id))
 
 
 @router.get("/organizations/{tenant_id}/assessments/{assessment_id}/results",
@@ -95,17 +90,17 @@ async def close_assessment(tenant_id: str, assessment_id: str, token: Token, con
 async def assessment_results(tenant_id: str, assessment_id: str, token: Token, control: Controller,
                              limit: int = Query(default=20, ge=1, le=100),
                              offset: int = Query(default=0, ge=0, le=10000)):
-    return success_response(await control.results(
+    return await control.results(
         token, oid(tenant_id), oid(assessment_id), limit, offset,
-    ))
+    )
 
 
 @router.get("/applications/me/{application_id}/assessments",
             response_model=SuccessResponse[list[AssessmentPublic]])
 async def my_assessments(application_id: str, token: Token, control: Controller):
-    return success_response(await control.candidate_assessments(
+    return await control.candidate_assessments(
         token, oid(application_id),
-    ))
+    )
 
 
 @router.post("/applications/me/{application_id}/assessments/{assessment_id}/submit",
@@ -113,15 +108,15 @@ async def my_assessments(application_id: str, token: Token, control: Controller)
              response_model=SuccessResponse[AssessmentAttemptResponse])
 async def submit_answers(application_id: str, assessment_id: str,
                          body: AssessmentSubmission, token: Token, control: Controller):
-    return success_response(await control.submit(
+    return await control.submit(
         token, oid(application_id), oid(assessment_id), body,
-    ), "Assessment answers submitted")
+    )
 
 
 @router.get("/applications/me/{application_id}/assessments/{assessment_id}/result",
             response_model=SuccessResponse[AssessmentAttemptResponse])
 async def my_assessment_result(application_id: str, assessment_id: str,
                                token: Token, control: Controller):
-    return success_response(await control.my_result(
+    return await control.my_result(
         token, oid(application_id), oid(assessment_id),
-    ))
+    )

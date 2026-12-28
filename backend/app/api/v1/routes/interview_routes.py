@@ -14,7 +14,6 @@ from app.schemas.interview_schema import (
 )
 from app.schemas.response import SuccessResponse
 from app.services.interview_service import InterviewService
-from app.utils.responses import success_response
 
 router = APIRouter(tags=["Recruitment Interviews"])
 bearer = HTTPBearer(auto_error=False)
@@ -46,8 +45,7 @@ Control = Annotated[InterviewController, Depends(controller)]
              response_model=SuccessResponse[InterviewResponse])
 async def schedule_interview(tenant_id: str, body: InterviewScheduleRequest,
                              token: Token, ctrl: Control):
-    return success_response(await ctrl.schedule(token, oid(tenant_id), body),
-                            "Interview invitation emailed; valid for 24 hours")
+    return await ctrl.schedule(token, oid(tenant_id), body)
 
 
 @router.get("/organizations/{tenant_id}/interviews",
@@ -55,42 +53,41 @@ async def schedule_interview(tenant_id: str, body: InterviewScheduleRequest,
 async def organization_interviews(tenant_id: str, token: Token, ctrl: Control,
                                   limit: int = Query(default=20, ge=1, le=100),
                                   offset: int = Query(default=0, ge=0, le=10000)):
-    return success_response(await ctrl.organization_list(
+    return await ctrl.organization_list(
         token, oid(tenant_id), limit, offset,
-    ))
+    )
 
 
 @router.get("/organizations/{tenant_id}/interviews/{interview_id}",
             response_model=SuccessResponse[InterviewResponse])
 async def organization_interview(tenant_id: str, interview_id: str, token: Token, ctrl: Control):
-    return success_response(await ctrl.organization_get(
+    return await ctrl.organization_get(
         token, oid(tenant_id), oid(interview_id),
-    ))
+    )
 
 
 @router.post("/organizations/{tenant_id}/interviews/{interview_id}/feedback",
              response_model=SuccessResponse[InterviewResponse])
 async def interview_feedback(tenant_id: str, interview_id: str, body: InterviewFeedbackRequest,
                              token: Token, ctrl: Control):
-    return success_response(await ctrl.feedback(
+    return await ctrl.feedback(
         token, oid(tenant_id), oid(interview_id), body,
-    ), "Interview completed and feedback recorded")
+    )
 
 
 @router.get("/interviews/me", response_model=SuccessResponse[InterviewListResponse])
 async def candidate_interviews(token: Token, ctrl: Control,
                                limit: int = Query(default=20, ge=1, le=100),
                                offset: int = Query(default=0, ge=0, le=10000)):
-    return success_response(await ctrl.my_list(token, limit, offset))
+    return await ctrl.my_list(token, limit, offset)
 
 
 @router.get("/interviews/me/{interview_id}", response_model=SuccessResponse[InterviewResponse])
 async def candidate_interview(interview_id: str, token: Token, ctrl: Control):
-    return success_response(await ctrl.my_get(token, oid(interview_id)))
+    return await ctrl.my_get(token, oid(interview_id))
 
 
 @router.post("/interviews/me/{interview_id}/check-in",
              response_model=SuccessResponse[InterviewResponse])
 async def interview_check_in(interview_id: str, token: Token, ctrl: Control):
-    return success_response(await ctrl.check_in(token, oid(interview_id)),
-                            "Interview check-in recorded")
+    return await ctrl.check_in(token, oid(interview_id))
