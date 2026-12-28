@@ -1,4 +1,8 @@
-"""Experimental predictive analysis with strictly isolated synthetic prototypes agent package.
+"""Synthetic experiment only; no employment decisions."""
+from app.agents.predictive_success.agent import run_synthetic_experiment
+from app.agents.predictive_success.schemas import (
+    SyntheticExperimentReport, SyntheticExperimentRequest,
+)
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["run_synthetic_experiment", "SyntheticExperimentReport",
+           "SyntheticExperimentRequest"]
