@@ -25,10 +25,10 @@ class HRController:
         return success_response(result, "HR account activated")
 
     async def list_invitations(self, *, token, tenant_id):
-        return await self.service.list_invitations(token=token, tenant_id=tenant_id)
+        return success_response(await self.service.list_invitations(token=token, tenant_id=tenant_id), "Organization HR invitations retrieved")
 
     async def revoke_invitation(self, *, token, tenant_id, invitation_id):
-        return await self.service.revoke_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id)
+        return success_response(await self.service.revoke_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id), "HR invitation revoked")
 
     async def resend_invitation(self, *, token, tenant_id, invitation_id):
-        return await self.service.resend_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id)
+        return success_response(await self.service.resend_invitation(token=token, tenant_id=tenant_id, invitation_id=invitation_id), "Replacement HR invitation sent")

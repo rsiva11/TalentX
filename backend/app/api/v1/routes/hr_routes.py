@@ -66,11 +66,10 @@ async def list_hr_invitations(
     tenant_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    from app.utils.responses import success_response
-    result = await controller.list_invitations(
+    return await controller.list_invitations(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
     )
-    return success_response(result, "Organization HR invitations retrieved")
+
 
 
 @router.post(
@@ -81,12 +80,11 @@ async def revoke_hr_invitation(
     tenant_id: str, invitation_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    from app.utils.responses import success_response
-    result = await controller.revoke_invitation(
+    return await controller.revoke_invitation(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
         invitation_id=_oid(invitation_id),
     )
-    return success_response(result, "HR invitation revoked")
+
 
 
 @router.post(
@@ -97,9 +95,8 @@ async def resend_hr_invitation(
     tenant_id: str, invitation_id: str, controller: HRControllerDependency,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    from app.utils.responses import success_response
-    result = await controller.resend_invitation(
+    return await controller.resend_invitation(
         token=_bearer(credentials), tenant_id=_oid(tenant_id),
         invitation_id=_oid(invitation_id),
     )
-    return success_response(result, "Replacement HR invitation sent")
+
