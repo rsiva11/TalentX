@@ -52,6 +52,22 @@ class MemoryPolicyTests(unittest.TestCase):
             self.assertEqual(report["status"], "skipped_insufficient_memory")
             self.assertEqual(report["runs"], 0)
 
+    def test_ollama_memory_sampling_counts_ollama_not_python(self):
+        from benchmarks.memory_benchmark import OllamaMemorySampler
+        import psutil
+        sampler = OllamaMemorySampler()
+        ollama = SimpleNamespace(info={
+            "name": "ollama_llama_server.exe",
+            "memory_info": SimpleNamespace(rss=512 * 1048576),
+        })
+        python = SimpleNamespace(info={
+            "name": "python.exe",
+            "memory_info": SimpleNamespace(rss=128 * 1048576),
+        })
+        with patch.object(psutil, "process_iter", return_value=[ollama, python]):
+            sampler.sample()
+        self.assertEqual(sampler.peak_rss_mb, 512.0)
+
     def test_models_are_measured_in_separate_serial_processes(self):
         script = Path(__file__).resolve().parents[1] / "scripts" / "run_benchmarks.py"
         spec = importlib.util.spec_from_file_location("benchmark_script_serial_test", script)

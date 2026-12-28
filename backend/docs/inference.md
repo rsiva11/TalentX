@@ -163,7 +163,7 @@ quality match rate, p50/p95 response latency, process RAM, CUDA allocated
 memory and completion token throughput. The script exits nonzero when a model
 could not be measured. **No made-up benchmark values are included.**
 
-The synthetic quality checks cannot establish hiring fairness or recruitment
+For Ollama, the report also includes `ollama_process_rss_peak_mb`: a best-effort 50 ms sampled peak of all local Ollama-named processes during generation. It can include other Ollama jobs and is not a precise memory attribution to one model. `process_rss_mb` remains Python-worker-only. The sampler may return null if no matching process is observable. Do not interpret either memory metric as verified peak total system RAM usage.\n\nThe synthetic quality checks cannot establish hiring fairness or recruitment
 accuracy. Add separate validated, consented benchmarks and human review before
 using any output in hiring workflows.
 
