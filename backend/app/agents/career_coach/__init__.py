@@ -1,4 +1,5 @@
-"""Skill gaps, learning recommendations, and development plans agent package.
+"""Candidate-owned career development planner."""
+from app.agents.career_coach.agent import CareerCoachAgent
+from app.agents.career_coach.schemas import CareerPlan
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["CareerCoachAgent", "CareerPlan"]
