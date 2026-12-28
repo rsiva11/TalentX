@@ -1,4 +1,32 @@
-"""Versioned prompt templates for the job intelligence agent.
-
-Never embed credentials or applicant personal data in prompt constants.
-"""
+"""Versioned deterministic job-intelligence rules; no LLM-generated requirements."""
+POLICY_VERSION = "job-intelligence-v1"
+# Lexical evidence is deliberately conservative. No demographic or applicant data.
+SKILL_ALIASES = {
+    "Python": ("python",),
+    "FastAPI": ("fastapi",),
+    "Django": ("django",),
+    "Flask": ("flask",),
+    "Java": ("java",),
+    "JavaScript": ("javascript",),
+    "TypeScript": ("typescript",),
+    "React": ("react", "react.js", "reactjs"),
+    "Node.js": ("node.js", "nodejs"),
+    "SQL": ("sql",),
+    "PostgreSQL": ("postgresql", "postgres"),
+    "MySQL": ("mysql",),
+    "MongoDB": ("mongodb",),
+    "Redis": ("redis",),
+    "Docker": ("docker",),
+    "Kubernetes": ("kubernetes", "k8s"),
+    "AWS": ("aws", "amazon web services"),
+    "Azure": ("azure",),
+    "GCP": ("gcp", "google cloud"),
+    "Git": ("git",),
+    "PyTorch": ("pytorch",),
+    "TensorFlow": ("tensorflow",),
+    "Scikit-learn": ("scikit-learn", "sklearn"),
+    "Machine Learning": ("machine learning",),
+    "REST API": ("rest api", "restful api", "restful"),
+    "GraphQL": ("graphql",),
+    "CI/CD": ("ci/cd", "continuous integration"),
+}
