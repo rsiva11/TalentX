@@ -17,7 +17,8 @@ def classify_topic(question: str) -> str:
                                    "skill gaps", "improve my skill", "roadmap", "study")):
         return "upskilling"
     if any(word in q for word in ("build", "template", "format", "section", "rewrite",
-                                   "bullet", "resume writing", "cv writing", "layout")):
+                                   "bullet", "resume writing", "cv writing", "layout",
+                                   "ats-friendly resume", "ats ready resume", "improve my resume")):
         return "resume_building"
     if any(word in q for word in ("ats", "score", "keyword", "screening", "readiness")):
         return "ats"
