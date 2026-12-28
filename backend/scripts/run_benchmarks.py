@@ -6,6 +6,7 @@ reclaims memory after a model finishes or its subprocess exits unexpectedly.
 No gateway retry/fallback is used: a failed model must never load another one.
 """
 import argparse
+from contextlib import nullcontext
 import asyncio
 import json
 import subprocess
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from benchmarks.latency_benchmark import latency_summary
-from benchmarks.memory_benchmark import memory_snapshot
+from benchmarks.memory_benchmark import OllamaMemorySampler, memory_snapshot
 from benchmarks.quality_benchmark import SAMPLES, expected_match
 from benchmarks.resource_policy import InsufficientMemory, check_headroom
 from benchmarks.throughput_benchmark import tokens_per_second
@@ -73,14 +74,23 @@ def benchmark_model(key: str, iterations: int, max_new_tokens: int) -> dict:
     latencies, matched, tokens = [], 0, 0
     started = perf_counter()
 
-    for _ in range(iterations):
-        for prompt, expected in SAMPLES:
-            result = provider.generate(prompt, max_new_tokens=max_new_tokens)
-            latencies.append(result.latency_seconds)
-            tokens += result.completion_tokens
-            matched += expected_match(result.text, expected)
+    monitor = OllamaMemorySampler() if settings.inference_runtime == "ollama" else nullcontext()
+    with monitor:
+        for _ in range(iterations):
+            for prompt, expected in SAMPLES:
+                result = provider.generate(prompt, max_new_tokens=max_new_tokens)
+                latencies.append(result.latency_seconds)
+                tokens += result.completion_tokens
+                matched += expected_match(result.text, expected)
 
     elapsed = perf_counter() - started
+    memory = memory_snapshot()
+    if settings.inference_runtime == "ollama":
+        memory["ollama_process_rss_peak_mb"] = monitor.peak_rss_mb
+        memory["ollama_memory_note"] = (
+            "Sampled aggregate Ollama process RSS; may include other Ollama activity, "
+            "not an exact model-only memory allocation."
+        )
     return {
         "status": "success",
         "runtime": settings.inference_runtime,
@@ -90,7 +100,7 @@ def benchmark_model(key: str, iterations: int, max_new_tokens: int) -> dict:
         "quality_match_rate": round(matched / len(latencies), 3),
         "latency": latency_summary(latencies),
         "completion_tokens_per_sec": tokens_per_second(tokens, elapsed),
-        "memory": memory_snapshot(),
+        "memory": memory,
     }
 
 
