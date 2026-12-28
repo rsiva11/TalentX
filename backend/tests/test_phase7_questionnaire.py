@@ -36,3 +36,21 @@ class QuestionnaireTests(unittest.IsolatedAsyncioTestCase):
             await QuestionnairePreparationAgent(gateway).generate(
                 {"title": "Engineer", "description": "APIs", "required_skills": ["HTTP"]},
                 count=2, difficulty="beginner")
+
+class ReviewGateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_generated_draft_cannot_publish_without_recruiter_review(self):
+        from bson import ObjectId
+        from unittest.mock import MagicMock
+        from app.services.assessment_service import AssessmentService
+        from app.core.exceptions import ConflictException
+
+        service = AssessmentService.__new__(AssessmentService)
+        service._recruiter = AsyncMock(return_value=MagicMock())
+        service.repo = MagicMock()
+        service.repo.get = AsyncMock(return_value={
+            "ai_generated": True, "answer_key_reviewed": False, "status": "draft",
+        })
+        service.repo.transition = AsyncMock()
+        with self.assertRaises(ConflictException):
+            await service.publish("token", ObjectId(), ObjectId())
+        service.repo.transition.assert_not_awaited()
