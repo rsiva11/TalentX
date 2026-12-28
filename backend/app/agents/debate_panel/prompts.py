@@ -1,4 +1,3 @@
-"""Versioned prompt templates for the debate panel agent.
-
-Never embed credentials or applicant personal data in prompt constants.
-"""
+"""Deterministic evidence-first panel: no LLM claims without validated records."""
+PANEL_POLICY_VERSION = "panel-evidence-v1"
+NO_AUTOMATED_HIRING_DECISIONS = True

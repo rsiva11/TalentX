@@ -1,4 +1,5 @@
-"""Multi-evaluator review, challenge, and moderated synthesis agent package.
+"""Evidence-only recruiter advisory panel."""
+from app.agents.debate_panel.agent import evaluate_panel
+from app.agents.debate_panel.schemas import PanelEvidence, PanelReport
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["evaluate_panel", "PanelEvidence", "PanelReport"]
