@@ -12,7 +12,6 @@ from app.schemas.response import SuccessResponse
 from app.schemas.resume_builder_schema import ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse, TemplateId
 from app.controllers.resume_builder_controller import ResumeBuilderController
 from app.services.resume_builder_service import ResumeBuilderService
-from app.utils.responses import success_response
 
 router = APIRouter(prefix="/candidates/resume-builder", tags=["Resume Builder"])
 bearer = HTTPBearer(auto_error=False)
@@ -42,7 +41,7 @@ def oid(value: str) -> ObjectId:
 
 @router.get("/templates", response_model=SuccessResponse[list[ResumeTemplateResponse]])
 async def templates(access: Token, control: Control):
-    return success_response(await control.templates(access))
+    return await control.templates(access)
 
 
 @router.get("/templates/{template_id}/download")
@@ -58,23 +57,22 @@ async def download_template(template_id: TemplateId, access: Token, control: Con
 @router.post("/drafts", status_code=status.HTTP_201_CREATED,
              response_model=SuccessResponse[ResumeDraftResponse])
 async def create_draft(body: ResumeDraftSave, access: Token, control: Control):
-    return success_response(await control.save(access, body), "Resume draft created")
+    return await control.save(access, body)
 
 
 @router.get("/drafts", response_model=SuccessResponse[list[ResumeDraftResponse]])
 async def list_drafts(access: Token, control: Control):
-    return success_response(await control.list(access))
+    return await control.list(access)
 
 
 @router.get("/drafts/{draft_id}", response_model=SuccessResponse[ResumeDraftResponse])
 async def get_draft(draft_id: str, access: Token, control: Control):
-    return success_response(await control.get(access, oid(draft_id)))
+    return await control.get(access, oid(draft_id))
 
 
 @router.put("/drafts/{draft_id}", response_model=SuccessResponse[ResumeDraftResponse])
 async def update_draft(draft_id: str, body: ResumeDraftSave, access: Token, control: Control):
-    return success_response(await control.save(access, body, oid(draft_id)),
-                            "Resume draft saved")
+    return await control.save(access, body, oid(draft_id))
 
 
 @router.get("/drafts/{draft_id}/download")
