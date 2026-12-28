@@ -90,9 +90,7 @@ async def delete_profile(token: ProfileToken, controller: ProfileController):
 @router.put("/profile/picture", response_model=SuccessResponse[CandidateProfileResponse])
 async def upload_profile_picture(token: ProfileToken, controller: ProfileController,
                                  file: UploadFile = File(...)):
-    result = await controller.upload_picture(token, file)
-    from app.utils.responses import success_response
-    return success_response(result, "Profile picture updated")
+    return await controller.upload_picture(token, file)
 
 
 @router.get("/profile/picture")
