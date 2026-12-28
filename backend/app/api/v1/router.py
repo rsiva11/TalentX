@@ -31,6 +31,7 @@ from app.api.v1.routes.career_coach_routes import router as career_coach_router
 from app.api.v1.routes.mock_interview_routes import router as mock_interview_router
 from app.api.v1.routes.job_intelligence_routes import router as job_intelligence_router
 from app.api.v1.routes.knowledge_routes import router as knowledge_router
+from app.api.v1.routes.resume_intelligence_routes import router as resume_intelligence_router
 
 api_router = APIRouter()
 
@@ -62,3 +63,4 @@ api_router.include_router(career_coach_router)
 api_router.include_router(mock_interview_router)
 api_router.include_router(job_intelligence_router)
 api_router.include_router(knowledge_router)
+api_router.include_router(resume_intelligence_router)
