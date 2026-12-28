@@ -8,7 +8,7 @@ from app.controllers.notification_controller import NotificationController
 
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
-from app.schemas.notification_schema import NotificationListResponse, NotificationResponse
+from app.schemas.notification_schema import NotificationListResponse, NotificationResponse, ReadAllResponse
 from app.schemas.response import SuccessResponse
 from app.services.notification_service import NotificationService
 
