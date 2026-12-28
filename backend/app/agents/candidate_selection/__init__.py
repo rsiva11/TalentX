@@ -1,4 +1,5 @@
-"""Semantic retrieval and explainable hybrid skill matching agent package.
+"""Candidate selection advisory match preview."""
+from app.agents.candidate_selection.agent import CandidateSelectionAgent
+from app.agents.candidate_selection.schemas import MatchPreview
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["CandidateSelectionAgent", "MatchPreview"]

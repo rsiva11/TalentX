@@ -59,3 +59,14 @@ class JobRepository:
             {"$set": changed},
             return_document=ReturnDocument.AFTER,
         )
+
+    async def get_published(self, job_id: ObjectId) -> dict | None:
+        """Only public published jobs from approved organizations are matchable."""
+        job = await self.collection.find_one({"_id": job_id, "status": "published"})
+        if job is None:
+            return None
+        from app.database.collections import CollectionName
+        approved = await self.collection.database[CollectionName.ORGANIZATIONS.value].find_one(
+            {"_id": job["tenant_id"], "status": "approved"}, projection={"_id": 1}
+        )
+        return job if approved is not None else None

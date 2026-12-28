@@ -14,3 +14,6 @@ psutil>=6,<8
 # CPU GGUF (SmolLM2/Phi) uses llama-cpp-python; install a prebuilt
 # Windows CPU wheel separately to avoid compiling from source.
 # See docs/inference.md. The other packages above serve Whisper/BGE/Piper.
+
+# Phase 7 deterministic skill graph matching
+networkx>=3.4,<4
