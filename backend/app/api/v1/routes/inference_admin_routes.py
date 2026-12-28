@@ -10,7 +10,7 @@ from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.inference_schema import (
     GenerationOutput, GenerationRequest, JSONExampleOutput, JSONExampleRequest,
-    ModelCatalogItem, VoiceRequest,
+    ModelCatalogItem, TranscriptionOutput, VoiceRequest,
 )
 from app.schemas.response import SuccessResponse
 from app.services.inference_service import InferenceService
