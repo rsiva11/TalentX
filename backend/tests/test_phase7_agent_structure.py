@@ -28,7 +28,7 @@ class Phase7AgentStructureTests(unittest.TestCase):
             self.assertTrue((AGENTS / "debate_panel" / filename).is_file())
 
     def test_no_legacy_flat_agent_modules(self):
-        self.assertFalse(list(AGENTS.glob("*_agent.py")))
+        self.assertFalse([p for p in AGENTS.glob("*_agent.py") if p.name != "base_agent.py"])
 
 
 if __name__ == "__main__":

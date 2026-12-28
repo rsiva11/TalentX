@@ -40,3 +40,11 @@ class ResumeRepository:
             "_id": resume_id, "candidate_id": candidate_id,
         })
         return result.deleted_count == 1
+
+    async def save_processing(self, candidate_id: ObjectId, resume_id: ObjectId,
+                              sha256: str, processing: dict) -> bool:
+        result = await self.collection.update_one(
+            {"_id": resume_id, "candidate_id": candidate_id, "sha256": sha256},
+            {"$set": {"processing": processing, "updated_at": datetime.now(timezone.utc)}},
+        )
+        return result.matched_count == 1

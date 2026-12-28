@@ -1,4 +1,5 @@
-"""Resume extraction, normalization, embeddings, and evidence agent package.
+"""Resume processing package."""
+from app.agents.resume_processing.agent import ResumeProcessingAgent
+from app.agents.resume_processing.schemas import ResumeProfile
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["ResumeProcessingAgent", "ResumeProfile"]
