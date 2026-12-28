@@ -1,4 +1,5 @@
-"""Blind screening, counterfactual fairness checks, and escalation agent package.
+"""Candidate-owned matching audit."""
+from app.agents.bias_audit.agent import BiasAuditAgent
+from app.agents.bias_audit.schemas import BiasAuditReport
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["BiasAuditAgent", "BiasAuditReport"]
