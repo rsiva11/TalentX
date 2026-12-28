@@ -10,7 +10,6 @@ from app.schemas.audit_schema import SecurityAuditItem
 from app.schemas.response import SuccessResponse
 from app.controllers.audit_controller import AuditController
 from app.services.audit_service import AuditService
-from app.utils.responses import success_response
 
 router = APIRouter(prefix="/platform/security", tags=["Platform Security"])
 bearer = HTTPBearer(auto_error=False)
@@ -32,7 +31,4 @@ async def list_auth_audit(
 ):
     if credentials is None:
         raise UnauthorizedException()
-    records = await control.list_events(
-        credentials.credentials, limit=limit, offset=offset,
-    )
-    return success_response(records, "Security audit history retrieved")
+    return await control.list_events(credentials.credentials, limit=limit, offset=offset)
