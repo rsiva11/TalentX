@@ -25,7 +25,7 @@ class KnowledgeTests(unittest.IsolatedAsyncioTestCase):
                 return " ".join(self.words[i] for i in ids)
 
         tokenizer = FakeTokenizer()
-        passages = chunks(" ".join(f"word{i}" for i in range(1000)),
+        passages = chunks(" ".join(f"w{i}" for i in range(700)),
                           tokenizer=tokenizer)
         self.assertGreater(len(passages), 1)
         self.assertEqual(len(passages[0].split()), 384)
