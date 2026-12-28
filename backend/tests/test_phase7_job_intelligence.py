@@ -21,7 +21,10 @@ class JobIntelligenceTests(unittest.TestCase):
         jobs = [{"required_skills": ["Python", "Python", "SQL"]},
                 {"required_skills": ["Python"]}]
         report = JobIntelligenceAgent.sample(jobs, 8)
+        self.assertEqual(report.skills[0].skill, "python")
         self.assertEqual(report.skills[0].job_count, 2)
+        self.assertEqual({entry.skill: entry.job_count for entry in report.skills},
+                         {"python": 2, "sql": 1})
         self.assertTrue(report.truncated)
 
     def test_recommendations_do_not_count_related_as_proficiency(self):

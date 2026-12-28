@@ -37,7 +37,8 @@ class JobIntelligenceAgent:
         counts = Counter()
         for job in jobs:
             # Count each skill once per job, not its number of mentions.
-            keys = {normalize_skill(s): s for s in job.get("required_skills") or [] if s.strip()}
+            keys = {normalize_skill(s) for s in job.get("required_skills") or []
+                    if isinstance(s, str) and s.strip()}
             counts.update(keys)
         items = [SkillFrequency(skill=skill, job_count=count)
                  for skill, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:30]]
