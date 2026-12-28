@@ -5,6 +5,8 @@ must be reviewed before use in recruitment decisions.
 """
 from functools import lru_cache
 
+import networkx as nx
+
 # Undirected domain relationships; NOT equivalence or proof of proficiency.
 RELATED_SKILLS = (
     ("python", "django"), ("python", "flask"), ("python", "fastapi"),
@@ -21,10 +23,6 @@ def normalize_skill(value: str) -> str:
 
 @lru_cache(maxsize=1)
 def skill_graph():
-    try:
-        import networkx as nx
-    except ImportError as exc:
-        raise RuntimeError("Install networkx from requirements-inference.txt") from exc
     graph = nx.Graph()
     graph.add_edges_from(RELATED_SKILLS)
     return graph
