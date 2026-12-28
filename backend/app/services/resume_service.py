@@ -131,13 +131,17 @@ class ResumeService:
         record = await self.resumes.get(owner, resume_id)
         if record is None:
             raise NotFoundException("Resume not found")
-        await self.resumes.delete(owner, resume_id)
+        # Remove searchable vectors BEFORE removing the authoritative Mongo record.
+        # If vector deletion fails, the candidate can retry instead of leaving an
+        # orphaned, still-searchable vector after a successful API deletion.
+        from app.database.chromadb import get_vector_store
+        if record.get("processing") is not None:
+            await get_vector_store().delete_source(str(owner), str(resume_id))
+        deleted = await self.resumes.delete(owner, resume_id)
+        if not deleted:
+            raise NotFoundException("Resume not found")
         try:
             await self.bucket.delete(record["file_id"])
         except NoFile:
             pass
-        # The derived index must not retain a deleted candidate's searchable skills.
-        from app.database.chromadb import get_vector_store
-        if record.get("processing") is not None:
-            await get_vector_store().delete_source(str(owner), str(resume_id))
         await self.audit.record(AuditEvent.RESUME_DELETED, actor_id=owner, target_id=resume_id)

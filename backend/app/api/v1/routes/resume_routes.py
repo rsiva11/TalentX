@@ -6,7 +6,8 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.agents.resume_processing.schemas import ResumeProfile\nfrom app.controllers.resume_controller import ResumeController
+from app.agents.resume_processing.schemas import ResumeProfile
+from app.controllers.resume_controller import ResumeController
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
