@@ -11,7 +11,6 @@ from app.schemas.company_schema import CompanyProfileResponse, CompanyProfileUpd
 from app.schemas.response import SuccessResponse
 from app.controllers.company_controller import CompanyController
 from app.services.company_service import CompanyService
-from app.utils.responses import success_response
 
 router = APIRouter(prefix="/organizations/{tenant_id}", tags=["Company Recruitment Profile"])
 bearer = HTTPBearer(auto_error=False)
@@ -41,12 +40,10 @@ Control = Annotated[CompanyController, Depends(get_controller)]
 
 @router.get("/profile", response_model=SuccessResponse[CompanyProfileResponse])
 async def get_profile(tenant_id: str, control: Control, token: Token):
-    result = await control.get_profile(token, oid(tenant_id))
-    return success_response(result, "Company profile retrieved")
+    return await control.get_profile(token, oid(tenant_id))
 
 
 @router.patch("/profile", response_model=SuccessResponse[CompanyProfileResponse])
 async def update_profile(tenant_id: str, body: CompanyProfileUpdate,
                          control: Control, token: Token):
-    result = await control.update_profile(token, oid(tenant_id), body)
-    return success_response(result, "Company profile updated")
+    return await control.update_profile(token, oid(tenant_id), body)

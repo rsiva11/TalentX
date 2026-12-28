@@ -13,7 +13,6 @@ from app.schemas.organization_schema import (
 from app.schemas.response import SuccessResponse
 from app.controllers.platform_admin_controller import PlatformAdminController
 from app.services.organization_service import OrganizationService
-from app.utils.responses import success_response
 
 router = APIRouter(prefix="/platform/organizations", tags=["Platform Organization Review"])
 bearer = HTTPBearer(auto_error=False)
@@ -43,8 +42,7 @@ async def pending(
     control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    items = await control.pending(authorization(credentials))
-    return success_response(items)
+    return await control.pending(authorization(credentials))
 
 
 @router.post("/{organization_id}/approve",
@@ -54,10 +52,7 @@ async def approve(
     control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await control.approve(
-        authorization(credentials), identifier(organization_id),
-    )
-    return success_response(item, "Organization approved")
+    return await control.approve(authorization(credentials), identifier(organization_id))
 
 
 @router.post("/{organization_id}/reject",
@@ -68,10 +63,7 @@ async def reject(
     control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await control.reject(
-        authorization(credentials), identifier(organization_id), body.reason,
-    )
-    return success_response(item, "Organization rejected")
+    return await control.reject(authorization(credentials), identifier(organization_id), body.reason)
 
 
 @router.post("/{organization_id}/resend-admin-invitation",
@@ -81,7 +73,4 @@ async def resend_admin_invitation(
     control: Control,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
-    item = await control.resend_admin_invitation(
-        authorization(credentials), identifier(organization_id),
-    )
-    return success_response(item, "Company Admin setup invitation resent")
+    return await control.resend_admin_invitation(authorization(credentials), identifier(organization_id))
