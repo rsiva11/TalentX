@@ -10,11 +10,10 @@ from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
 from app.schemas.inference_schema import (
     GenerationOutput, GenerationRequest, JSONExampleOutput, JSONExampleRequest,
-    ModelCatalogItem, TranscriptionOutput, VoiceRequest,
+    ModelCatalogItem, VoiceRequest,
 )
 from app.schemas.response import SuccessResponse
 from app.services.inference_service import InferenceService
-from app.utils.responses import success_response
 
 router = APIRouter(prefix="/platform/inference", tags=["Inference Diagnostics (Admin Only)"])
 bearer = HTTPBearer(auto_error=False)
@@ -38,17 +37,17 @@ Token = Annotated[str, Depends(auth)]
 
 @router.get("/models", response_model=SuccessResponse[list[ModelCatalogItem]])
 async def models(control: Control, token: Token):
-    return success_response(await control.models(token))
+    return await control.models(token)
 
 
 @router.post("/generate", response_model=SuccessResponse[GenerationOutput])
 async def generate(body: GenerationRequest, control: Control, token: Token):
-    return success_response(await control.generate(token, body))
+    return await control.generate(token, body)
 
 
 @router.post("/json", response_model=SuccessResponse[JSONExampleOutput])
 async def structured(body: JSONExampleRequest, control: Control, token: Token):
-    return success_response(await control.structured(token, body))
+    return await control.structured(token, body)
 
 
 @router.post("/transcribe", response_model=SuccessResponse[TranscriptionOutput])
@@ -57,9 +56,7 @@ async def transcribe(control: Control, token: Token, file: UploadFile = File(...
     content = await file.read(15 * 1024 * 1024 + 1)
     if not content or len(content) > 15 * 1024 * 1024:
         raise BadRequestException("Audio is empty or exceeds 15 MB")
-    return success_response(TranscriptionOutput(
-        text=await control.transcribe(token, content, file.filename or ""),
-    ))
+    return await control.transcribe(token, content, file.filename or "")
 
 
 @router.post("/speak")
