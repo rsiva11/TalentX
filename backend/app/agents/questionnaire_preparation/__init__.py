@@ -1,4 +1,8 @@
-"""Job-specific technical and behavioral question generation agent package.
+"""Job-focused AI-generated assessment drafts."""
+from app.agents.questionnaire_preparation.agent import QuestionnairePreparationAgent
+from app.agents.questionnaire_preparation.schemas import (
+    GeneratedMCQ, GeneratedQuestionSet, QuestionGenerationRequest,
+)
 
-Phase 7 scaffold only. Import concrete functionality from .agent once implemented.
-"""
+__all__ = ["QuestionnairePreparationAgent", "GeneratedMCQ",
+           "GeneratedQuestionSet", "QuestionGenerationRequest"]

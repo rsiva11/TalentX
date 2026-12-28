@@ -5,6 +5,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.agents.questionnaire_preparation.schemas import QuestionGenerationRequest
 from app.controllers.assessment_controller import AssessmentController
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.dependencies import MongoDBDependency
@@ -47,6 +48,17 @@ Controller = Annotated[AssessmentController, Depends(controller)]
 async def create_assessment(tenant_id: str, body: AssessmentCreate, token: Token, control: Controller):
     return success_response(await control.create(token, oid(tenant_id), body),
                             "Assessment draft created")
+
+
+@router.post("/organizations/{tenant_id}/assessments/generate",
+             status_code=status.HTTP_201_CREATED,
+             response_model=SuccessResponse[AssessmentManagement])
+async def generate_mcq_draft(tenant_id: str, body: QuestionGenerationRequest,
+                             token: Token, control: Controller):
+    return success_response(
+        await control.generate_draft(token, oid(tenant_id), body),
+        "AI assessment draft created; review answer key before publishing",
+    )
 
 
 @router.get("/organizations/{tenant_id}/jobs/{job_id}/assessments",

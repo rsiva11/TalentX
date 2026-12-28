@@ -73,6 +73,33 @@ class AssessmentService:
                                 target_id=doc["_id"], tenant_id=tenant_id)
         return management_assessment(doc)
 
+    async def generate_draft(self, token: str, tenant_id: ObjectId, body):
+        """Only an authorized HR recruiter may generate an unpublished draft."""
+        from app.orchestration.workflows.questionnaire_graph import generate_questionnaire
+        from app.schemas.assessment_schema import AssessmentQuestionCreate
+        await self._recruiter(token, tenant_id)
+        job = await self.repo.job(tenant_id, ObjectId(body.job_id))
+        if job is None:
+            raise NotFoundException("Job not found in organization")
+        if not job.get("required_skills"):
+            raise ConflictException("Add required skills before generating questions")
+        result = await generate_questionnaire(
+            job, count=body.count, difficulty=body.difficulty,
+        )
+        questions = [
+            AssessmentQuestionCreate(
+                prompt=question.prompt, options=question.options,
+                correct_index=question.correct_index, points=1,
+            ) for question in result.questions
+        ]
+        assessment = AssessmentCreate(
+            job_id=body.job_id,
+            title=("AI draft - " + job["title"])[:160],
+            instructions="Recruiter must independently verify questions and answer key before publishing.",
+            questions=questions,
+        )
+        return await self.create(token, tenant_id, assessment)
+
     async def list_for_job(self, token: str, tenant_id: ObjectId,
                            job_id: ObjectId) -> list[AssessmentPublic]:
         await resolve_tenant_context(self.db, token, tenant_id,

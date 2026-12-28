@@ -9,6 +9,9 @@ class AssessmentController:
     async def create(self, token, tenant_id, body):
         return await self.service.create(token, tenant_id, body)
 
+    async def generate_draft(self, token, tenant_id, body):
+        return await self.service.generate_draft(token, tenant_id, body)
+
     async def list_for_job(self, token, tenant_id, job_id):
         return await self.service.list_for_job(token, tenant_id, job_id)
 
