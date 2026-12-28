@@ -90,3 +90,33 @@ def test_main_is_application_composition_root():
                and any(isinstance(arg, ast.Name) and arg.id == "api_router"
                        for arg in node.args)
                for node in ast.walk(tree))
+
+
+def test_controllers_do_not_bypass_services_for_persistence():
+    """No controller may query MongoDB or import a repository directly."""
+    controllers = API_ROOT.parent / "controllers"
+    violations = []
+    for path in controllers.glob("*.py"):
+        module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(module):
+            if (isinstance(node, ast.ImportFrom) and node.module
+                and node.module.startswith("app.repositories.")):
+                violations.append(f"{path.name}: repository import {node.module}")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr in ("find_one", "insert_one", "update_one",
+                                      "find_one_and_update", "delete_one", "aggregate"):
+                    violations.append(f"{path.name}: database query in controller")
+    assert not violations, "\n".join(violations)
+
+
+def test_services_do_not_depend_on_http_controllers():
+    """The service layer must not import its outer HTTP controller layer."""
+    services = API_ROOT.parent / "services"
+    violations = []
+    for path in services.glob("*.py"):
+        module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(module):
+            if (isinstance(node, ast.ImportFrom) and node.module
+                and node.module.startswith("app.controllers.")):
+                violations.append(f"{path.name}: controller import {node.module}")
+    assert not violations, "\n".join(violations)
