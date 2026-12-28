@@ -4,7 +4,7 @@
 
 The runtime call direction is:
 
-\`\`\`text
+```text
 main.py (FastAPI composition root)
   -> api/v1/router.py (feature router registration)
   -> api/v1/routes/* (URLs, dependencies, request validation)
@@ -12,23 +12,23 @@ main.py (FastAPI composition root)
   -> services/* (authorization, domain rules, orchestration)
   -> repositories/* (owner/tenant-scoped persistence)
   -> MongoDB / Redis / ChromaDB / integrations
-\`\`\`
+```
 
-**Models and schemas:** Pydantic classes in \`app.schemas\` validate
-request/response contracts. \`app.models\` is reserved for persistence/domain
+**Models and schemas:** Pydantic classes in `app.schemas` validate
+request/response contracts. `app.models` is reserved for persistence/domain
 models, but many model files are currently scaffolds. MongoDB repositories
 currently persist dictionaries; do not invent duplicate ORM classes simply
 to enforce a literal "models -> schemas" runtime call chain.
 
-Controller-owned \`SuccessResponse\` envelopes preserve API response contracts.
-Raw file downloads may still assemble FastAPI \`Response\` objects in routes,
+Controller-owned `SuccessResponse` envelopes preserve API response contracts.
+Raw file downloads may still assemble FastAPI `Response` objects in routes,
 because content type and download headers are HTTP transport concerns.
 
 Check this contract with:
 
-\`\`\`bash
+```bash
 python -m pytest tests/test_route_boundaries.py tests/test_phase5_structure.py -v
-\`\`\`
+```
 
 
 The application follows explicit API -> Controller -> Service -> Repository
