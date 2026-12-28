@@ -46,6 +46,16 @@ async def analyze_job_description(job_id: str, control: Control):
     return await control.analyze(oid(job_id))
 
 
+@router.get("/organizations/{tenant_id}/jobs/{job_id}/intelligence",
+            response_model=SuccessResponse[JobSkillInsight])
+async def analyze_organization_job(
+    tenant_id: str, job_id: str, control: Control, access_token: Token,
+):
+    return await control.analyze_organization_job(
+        access_token, oid(tenant_id), oid(job_id),
+    )
+
+
 @router.get("/job-intelligence/skill-sample",
             response_model=SuccessResponse[JobSkillSample])
 async def public_skill_sample(control: Control):

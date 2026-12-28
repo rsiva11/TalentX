@@ -8,6 +8,12 @@ class JobIntelligenceController:
     async def analyze(self, job_id):
         return success_response(await self.service.analyze(job_id), "Published job skill analysis")
 
+    async def analyze_organization_job(self, token, tenant_id, job_id):
+        return success_response(
+            await self.service.analyze_organization_job(token, tenant_id, job_id),
+            "Organization job skill analysis",
+        )
+
     async def sample(self):
         return success_response(await self.service.skill_sample(), "Sampled TalentX job skill frequencies")
 

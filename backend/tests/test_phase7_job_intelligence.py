@@ -51,3 +51,16 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         await service.recommend("token", resume, 5)
         service.resumes.get.assert_awaited_once_with(owner, resume)
         service.jobs.search.assert_awaited_once()
+
+    async def test_organization_job_authorized_before_lookup(self):
+        from unittest.mock import patch
+        tenant_id, job_id = ObjectId(), ObjectId()
+        service = JobIntelligenceService.__new__(JobIntelligenceService)
+        service.db = MagicMock()
+        service.owned_jobs = MagicMock()
+        service.owned_jobs.get = AsyncMock()
+        with patch("app.services.job_intelligence_service.resolve_tenant_context",
+                   new_callable=AsyncMock, side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                await service.analyze_organization_job("token", tenant_id, job_id)
+        service.owned_jobs.get.assert_not_awaited()
