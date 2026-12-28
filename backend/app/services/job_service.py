@@ -60,7 +60,7 @@ class JobService:
             raise NotFoundException("Job not found")
         if current["status"] == JobStatus.CLOSED.value:
             raise ConflictException("Closed jobs cannot be edited")
-        candidate = {key: current[key] for key in JobFields.model_fields}
+        candidate = {key: current.get(key) for key in JobFields.model_fields}
         candidate.update(changes)
         # Full validation also prevents incompatible partial experience updates.
         JobFields.model_validate(candidate)

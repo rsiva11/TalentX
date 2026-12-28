@@ -35,6 +35,8 @@ class JobFields(BaseRequest):
     required_skills: list[str] = Field(default_factory=list, max_length=40)
     experience_min_years: int = Field(default=0, ge=0, le=60)
     experience_max_years: int | None = Field(default=None, ge=0, le=60)
+    salary_lpa_min: float | None = Field(default=None, gt=0, le=1000)
+    salary_lpa_max: float | None = Field(default=None, gt=0, le=1000)
 
     @field_validator("title", "description", "location")
     @classmethod
@@ -58,6 +60,10 @@ class JobFields(BaseRequest):
     def validate_experience(self):
         if self.experience_max_years is not None and self.experience_max_years < self.experience_min_years:
             raise ValueError("Maximum experience must be at least the minimum")
+        if (self.salary_lpa_min is None) != (self.salary_lpa_max is None):
+            raise ValueError("Both salary LPA bounds must be provided together")
+        if self.salary_lpa_min is not None and self.salary_lpa_max < self.salary_lpa_min:
+            raise ValueError("Maximum LPA must be at least minimum LPA")
         return self
 
 
@@ -74,6 +80,8 @@ class JobUpdate(BaseRequest):
     required_skills: list[str] | None = Field(default=None, max_length=40)
     experience_min_years: int | None = Field(default=None, ge=0, le=60)
     experience_max_years: int | None = Field(default=None, ge=0, le=60)
+    salary_lpa_min: float | None = Field(default=None, gt=0, le=1000)
+    salary_lpa_max: float | None = Field(default=None, gt=0, le=1000)
 
     @field_validator("title", "description", "location")
     @classmethod
@@ -107,6 +115,8 @@ class JobResponse(TenantDocumentResponse):
     required_skills: list[str]
     experience_min_years: int
     experience_max_years: int | None
+    salary_lpa_min: float | None = None
+    salary_lpa_max: float | None = None
     status: JobStatus
     created_by: ObjectIdString
     published_at: datetime | None = None
