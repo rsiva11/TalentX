@@ -8,6 +8,13 @@ class BGEEmbeddingProvider:
     def __init__(self, loader):
         self.loader = loader
 
+    def tokenizer_and_window(self):
+        """Load the same local BGE tokenizer used for passage embeddings."""
+        model = self.loader.load("bge")
+        configured = model_registry()["bge"].max_input_tokens
+        effective = min(configured, int(model.max_seq_length))
+        return model.tokenizer, effective
+
     def encode(self, texts: list[str], *, is_query: bool = False) -> list[list[float]]:
         if not texts or len(texts) > 128 or any(not t.strip() or len(t) > 16000 for t in texts):
             raise ValueError("Embedding input must contain 1-128 nonempty bounded passages")

@@ -436,11 +436,11 @@ class Settings(BaseSettings):
     # ==============================================
 
     rag_chunk_size: int = Field(
-        default=1000, gt=0
+        default=384, gt=0
     )
 
     rag_chunk_overlap: int = Field(
-        default=200, ge=0
+        default=64, ge=0
     )
 
     rag_top_k: int = Field(
@@ -579,10 +579,12 @@ class Settings(BaseSettings):
                 "Invalid MongoDB URI"
             )
 
-        if self.rag_chunk_overlap >= self.rag_chunk_size:
-            raise ValueError(
-                "RAG overlap must be smaller than chunk size"
-            )
+        from app.inference.model_registry import model_registry
+        from app.rag.chunking import validate_chunk_settings
+        validate_chunk_settings(
+            self.rag_chunk_size, self.rag_chunk_overlap,
+            model_registry()["bge"].max_input_tokens,
+        )
 
         jwt_secret = self.jwt_secret_key.get_secret_value()
 

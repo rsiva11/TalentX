@@ -1,10 +1,19 @@
 """Index immutable derived chunks; Mongo controls their visibility."""
+import asyncio
+from app.core.config import get_settings
 from app.rag.chunking import chunks
 
 PLATFORM_KB_SCOPE = "000000000000000000000080"
 
 async def ingest_knowledge(repo, vectors, actor_id, title: str, content: str):
-    passages = chunks(content)
+    settings = get_settings()
+    tokenizer, window = await asyncio.to_thread(
+        vectors.embeddings.tokenizer_and_window,
+    )
+    passages = chunks(
+        content, tokenizer=tokenizer, context_window=window,
+        size=settings.rag_chunk_size, overlap=settings.rag_chunk_overlap,
+    )
     doc = await repo.create_pending(actor_id, title, content, passages)
     # Pending state is never visible to the retriever.
     for index, passage in enumerate(passages):

@@ -53,8 +53,8 @@ mcp_tool_timeout_seconds: 10
 mcp_max_tool_calls: 3
 
 vector_index_name: talentx_test_vector_index
-rag_chunk_size: 500
-rag_chunk_overlap: 100
+rag_chunk_size: 384
+rag_chunk_overlap: 64
 rag_top_k: 3
 
 upload_directory: uploads/testing

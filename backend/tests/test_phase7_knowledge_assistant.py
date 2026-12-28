@@ -4,15 +4,43 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from bson import ObjectId
 
 from app.agents.knowledge_assistant.agent import KnowledgeAssistantAgent
-from app.rag.chunking import chunks
+from app.rag.chunking import chunks, validate_chunk_settings
+from app.inference.model_registry import model_registry
 from app.rag.retriever import retrieve_knowledge
 from app.services.knowledge_service import KnowledgeService
 
 class KnowledgeTests(unittest.IsolatedAsyncioTestCase):
     def test_bounded_chunks(self):
-        passages = chunks("knowledge " * 180)
+        class FakeTokenizer:
+            def __init__(self):
+                self.words = {}
+
+            def encode(self, text, *, add_special_tokens=False):
+                words = text.split()
+                self.words = {i: word for i, word in enumerate(words)}
+                return list(range(len(words)))
+
+            def decode(self, ids, *, skip_special_tokens=True,
+                       clean_up_tokenization_spaces=False):
+                return " ".join(self.words[i] for i in ids)
+
+        tokenizer = FakeTokenizer()
+        passages = chunks(" ".join(f"word{i}" for i in range(1000)),
+                          tokenizer=tokenizer)
         self.assertGreater(len(passages), 1)
-        self.assertTrue(all(len(part) <= 1000 for part in passages))
+        self.assertEqual(len(passages[0].split()), 384)
+        self.assertEqual(passages[0].split()[-64:], passages[1].split()[:64])
+        self.assertTrue(all(len(part.split()) <= 384 for part in passages))
+        self.assertEqual(model_registry()["bge"].max_input_tokens, 512)
+
+    def test_chunk_budget_limits(self):
+        validate_chunk_settings(384, 64, 512)
+        for size, overlap in [(250, 40), (420, 64), (384, 30),
+                              (384, 90), (512, 64)]:
+            with self.subTest(size=size, overlap=overlap):
+                with self.assertRaises(ValueError):
+                    validate_chunk_settings(size, overlap, 512)
+
 
     async def test_no_evidence_abstains_without_model_call(self):
         gateway = MagicMock()

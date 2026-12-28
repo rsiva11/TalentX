@@ -26,3 +26,4 @@ models:
     id: BAAI/bge-small-en-v1.5
     kind: embedding
     dimensions: 384
+    max_input_tokens: 512
