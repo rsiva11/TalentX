@@ -28,6 +28,7 @@ from app.api.v1.routes.notification_routes import router as notification_router
 from app.api.v1.routes.inference_admin_routes import router as inference_admin_router
 from app.api.v1.routes.predictive_success_routes import router as predictive_success_router
 from app.api.v1.routes.career_coach_routes import router as career_coach_router
+from app.api.v1.routes.mock_interview_routes import router as mock_interview_router
 
 api_router = APIRouter()
 
@@ -56,3 +57,4 @@ api_router.include_router(notification_router)
 api_router.include_router(inference_admin_router)
 api_router.include_router(predictive_success_router)
 api_router.include_router(career_coach_router)
+api_router.include_router(mock_interview_router)

@@ -19,6 +19,7 @@ class CollectionName(StrEnum):
     RESUMES = "resumes"
     RESUME_VERSIONS = "resume_versions"
     INTERVIEWS = "interviews"
+    MOCK_INTERVIEWS = "mock_interviews"
     ASSESSMENTS = "assessments"
     QUESTIONS = "questions"
     EVALUATIONS = "evaluations"
