@@ -12,6 +12,7 @@ from app.dependencies import MongoDBDependency
 from app.schemas.assessment_schema import (
     AssessmentCreate, AssessmentManagement, AssessmentPublic,
     AssessmentSubmission, AssessmentAttemptResponse, AssessmentAttemptList,
+    AssessmentQuestionCreate,
 )
 from app.schemas.response import SuccessResponse
 from app.services.assessment_service import AssessmentService
@@ -65,6 +66,16 @@ async def generate_mcq_draft(tenant_id: str, body: QuestionGenerationRequest,
             response_model=SuccessResponse[list[AssessmentPublic]])
 async def job_assessments(tenant_id: str, job_id: str, token: Token, control: Controller):
     return success_response(await control.list_for_job(token, oid(tenant_id), oid(job_id)))
+
+
+@router.put("/organizations/{tenant_id}/assessments/{assessment_id}/review",
+            response_model=SuccessResponse[AssessmentManagement])
+async def review_generated_mcqs(tenant_id: str, assessment_id: str,
+                               questions: list[AssessmentQuestionCreate],
+                               token: Token, control: Controller):
+    return success_response(await control.review_ai_draft(
+        token, oid(tenant_id), oid(assessment_id), questions,
+    ), "AI question and answer key review recorded")
 
 
 @router.post("/organizations/{tenant_id}/assessments/{assessment_id}/publish",

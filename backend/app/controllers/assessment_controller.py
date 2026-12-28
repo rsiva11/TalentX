@@ -15,6 +15,9 @@ class AssessmentController:
     async def list_for_job(self, token, tenant_id, job_id):
         return await self.service.list_for_job(token, tenant_id, job_id)
 
+    async def review_ai_draft(self, token, tenant_id, assessment_id, questions):
+        return await self.service.review_ai_draft(token, tenant_id, assessment_id, questions)
+
     async def publish(self, token, tenant_id, assessment_id):
         return await self.service.publish(token, tenant_id, assessment_id)
 

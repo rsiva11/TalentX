@@ -61,13 +61,14 @@ class AssessmentService:
         return actor
 
     async def create(self, token: str, tenant_id: ObjectId,
-                     body: AssessmentCreate) -> AssessmentManagement:
+                     body: AssessmentCreate, *, ai_generated: bool = False) -> AssessmentManagement:
         actor = await self._recruiter(token, tenant_id)
         job_id = ObjectId(body.job_id)
         if await self.repo.job(tenant_id, job_id) is None:
             raise NotFoundException("Job not found in organization")
         doc = await self.repo.create(tenant_id, actor.user_id, {
             **body.model_dump(mode="json"), "job_id": job_id,
+            "ai_generated": ai_generated, "answer_key_reviewed": not ai_generated,
         })
         await self.audit.record(AuditEvent.ASSESSMENT_CREATED, actor_id=actor.user_id,
                                 target_id=doc["_id"], tenant_id=tenant_id)
@@ -98,7 +99,7 @@ class AssessmentService:
             instructions="Recruiter must independently verify questions and answer key before publishing.",
             questions=questions,
         )
-        return await self.create(token, tenant_id, assessment)
+        return await self.create(token, tenant_id, assessment, ai_generated=True)
 
     async def list_for_job(self, token: str, tenant_id: ObjectId,
                            job_id: ObjectId) -> list[AssessmentPublic]:
@@ -108,12 +109,32 @@ class AssessmentService:
             raise NotFoundException("Job not found")
         return [public_assessment(doc) for doc in await self.repo.list_for_job(tenant_id, job_id)]
 
+    async def review_ai_draft(self, token: str, tenant_id: ObjectId,
+                              assessment_id: ObjectId, questions) -> AssessmentManagement:
+        """HR must explicitly submit a verified answer key and full revised MCQs."""
+        await self._recruiter(token, tenant_id)
+        doc = await self.repo.get(tenant_id, assessment_id)
+        if doc is None:
+            raise NotFoundException("Assessment not found")
+        if not doc.get("ai_generated") or doc.get("status") != "draft":
+            raise ConflictException("Only AI-generated draft assessments can be reviewed")
+        if len(questions) != len(doc["questions"]):
+            raise ConflictException("Review must include every original question")
+        updated = await self.repo.review_ai_draft(
+            tenant_id, assessment_id, [q.model_dump(mode="json") for q in questions]
+        )
+        if updated is None:
+            raise ConflictException("Assessment was modified; reload and retry")
+        return management_assessment(updated)
+
     async def publish(self, token: str, tenant_id: ObjectId,
                       assessment_id: ObjectId) -> AssessmentPublic:
         actor = await self._recruiter(token, tenant_id)
         doc = await self.repo.get(tenant_id, assessment_id)
         if doc is None:
             raise NotFoundException("Assessment not found")
+        if doc.get("ai_generated") and not doc.get("answer_key_reviewed"):
+            raise ConflictException("Review the AI-generated question and answer key before publishing")
         job = await self.repo.job(tenant_id, doc["job_id"])
         if job is None or job["status"] != "published":
             raise ConflictException("Job must be published before assessment publishing")

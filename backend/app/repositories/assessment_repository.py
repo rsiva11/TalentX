@@ -77,3 +77,14 @@ class AssessmentRepository:
             [("submitted_at", -1), ("_id", -1)]
         ).skip(offset).limit(limit).to_list(length=limit)
         return docs, total
+
+    async def review_ai_draft(self, tenant_id: ObjectId, assessment_id: ObjectId,
+                              questions: list[dict]) -> dict | None:
+        """Atomic draft-only answer-key replacement and explicit review marker."""
+        return await self.assessments.find_one_and_update(
+            {"_id": assessment_id, "tenant_id": tenant_id, "status": "draft",
+             "ai_generated": True},
+            {"$set": {"questions": questions, "answer_key_reviewed": True,
+                      "updated_at": datetime.now(timezone.utc)}},
+            return_document=ReturnDocument.AFTER,
+        )
