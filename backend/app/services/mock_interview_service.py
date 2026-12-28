@@ -1,4 +1,5 @@
 """Candidate authentication, turn ownership and private voice mock sessions."""
+from bson import ObjectId
 from app.agents.interview_assistant.schemas import MockInterviewSession, MockInterviewTurn
 from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
 from app.repositories.job_repository import JobRepository
@@ -29,7 +30,7 @@ class MockInterviewService:
 
     async def start(self, token, body):
         candidate = await self.auth._candidate(token)
-        job = await self.jobs.get_published(body.job_id)
+        job = await self.jobs.get_published(ObjectId(body.job_id))
         if job is None:
             raise NotFoundException("Published job not found")
         questions = await prepare_mock_interview(job, body.question_count)

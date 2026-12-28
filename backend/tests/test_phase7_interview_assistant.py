@@ -53,3 +53,31 @@ class InterviewAssistantTests(unittest.IsolatedAsyncioTestCase):
         service.sessions.advance.return_value = None
         with self.assertRaises(ConflictException):
             await service.answer("token", session, "A response")
+
+    async def test_start_converts_job_id_before_repository_lookup(self):
+        from unittest.mock import patch
+        from app.agents.interview_assistant.schemas import MockInterviewStart
+        owner, job_id = ObjectId(), ObjectId()
+        service = MockInterviewService.__new__(MockInterviewService)
+        service.auth, service.jobs, service.sessions = AsyncMock(), AsyncMock(), AsyncMock()
+        service.auth._candidate.return_value = owner
+        service.jobs.get_published.return_value = {
+            "_id": job_id, "title": "Backend Engineer", "description": "Build APIs",
+        }
+        service.sessions.create.return_value = {
+            "_id": ObjectId(), "job_id": job_id, "job_title": "Backend Engineer",
+            "status": "active", "current_index": 0,
+            "questions": ["Explain your approach to API design.",
+                          "How do you investigate a production outage?"],
+            "turns": [],
+        }
+        with patch("app.services.mock_interview_service.prepare_mock_interview",
+                   new_callable=AsyncMock) as prepare:
+            prepare.return_value.questions = [
+                "Explain your approach to API design.",
+                "How do you investigate a production outage?",
+            ]
+            await service.start("token", MockInterviewStart(
+                job_id=str(job_id), question_count=2))
+        service.jobs.get_published.assert_awaited_once_with(job_id)
+        service.sessions.create.assert_awaited_once()
