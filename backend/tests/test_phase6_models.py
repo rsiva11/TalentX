@@ -119,8 +119,10 @@ class ModelAndPromptTests(unittest.TestCase):
                         if isinstance(decorator.func.value, ast.Name) and decorator.func.value.id == "router":
                             routes.add(decorator.args[0].value)
         self.assertEqual(routes, {"/models", "/generate", "/json", "/transcribe", "/speak"})
-        self.assertIn("InferenceController(", source)
-        self.assertIn("InferenceService(", source)
+        wiring = (root / "api" / "v1" / "controller_dependencies.py").read_text(encoding="utf-8")
+        self.assertIn("provide_inference_admin_get_controller", source)
+        self.assertNotIn("from app.services.", source)
+        self.assertIn("InferenceController(InferenceService(db))", wiring)
         self.assertIn("require_platform_admin", (root / "services" / "inference_service.py").read_text(encoding="utf-8"))
 
     def test_benchmarks_exist_for_all_four_metrics(self):
