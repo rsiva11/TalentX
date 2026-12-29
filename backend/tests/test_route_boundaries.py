@@ -152,3 +152,55 @@ def test_response_models_reference_imported_or_defined_names():
                     for missing in referenced - available - {"list", "dict", "tuple", "set", "None"}:
                         violations.append(f"{path.name}:{endpoint.lineno}: missing {missing}")
     assert not violations, "\n".join(violations)
+
+
+def test_active_feature_routes_do_not_import_domain_services():
+    """Service construction belongs to the dependency composition module."""
+    router = API_ROOT / "v1" / "router.py"
+    module = ast.parse(router.read_text(encoding="utf-8"), filename=str(router))
+    feature_modules = [
+        node.module for node in module.body
+        if isinstance(node, ast.ImportFrom) and node.module
+        and node.module.startswith("app.api.v1.routes.")
+    ]
+    assert len(feature_modules) >= 20
+    violations = []
+    for module_path in feature_modules:
+        path = API_ROOT.parent / (module_path.replace("app.", "").replace(".", "/") + ".py")
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.ImportFrom) and node.module
+                and node.module.startswith(("app.services.", "app.repositories."))):
+                violations.append(f"{path.name}: direct domain import {node.module}")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id.endswith(("Service", "Repository")):
+                    violations.append(f"{path.name}: constructs {node.func.id}")
+    assert not violations, "\n".join(violations)
+
+
+def test_controller_dependencies_wire_services_outside_routes():
+    """All wired controller providers live in a dedicated transport composition root."""
+    composition = API_ROOT / "v1" / "controller_dependencies.py"
+    tree = ast.parse(composition.read_text(encoding="utf-8"), filename=str(composition))
+    factories = [node for node in tree.body
+                 if isinstance(node, ast.FunctionDef) and node.name.startswith("provide_")]
+    assert len(factories) >= 29
+    assert len({node.name for node in factories}) == len(factories)
+    for node in factories:
+        assert any(isinstance(child, ast.Return)
+                   and isinstance(child.value, ast.Call)
+                   for child in node.body), node.name
+
+
+def test_composition_imports_are_at_module_top():
+    """Avoid local/late imports in the shared controller composition root."""
+    path = API_ROOT / "v1" / "controller_dependencies.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    body = tree.body
+    first_callable = next(i for i, node in enumerate(body)
+                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)))
+    assert all(isinstance(node, (ast.Import, ast.ImportFrom))
+               or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
+               for node in body[:first_callable])
+    assert all(not isinstance(node, (ast.Import, ast.ImportFrom))
+               for node in body[first_callable:])
