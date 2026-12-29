@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_predictive_success_controller as controller
 """Isolated platform-admin synthetic learning experiment endpoint."""
+from app.api.v1.controller_dependencies import provide_predictive_success_controller as controller
 from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

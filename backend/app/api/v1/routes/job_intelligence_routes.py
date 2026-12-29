@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_job_intelligence_controller as controller
 """Published job insights, bounded skill sample and candidate-owned suggestions."""
+from app.api.v1.controller_dependencies import provide_job_intelligence_controller as controller
 from typing import Annotated
 
 from bson import ObjectId

@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_inference_admin_get_controller as get_controller
 """Admin-only local model smoke checks, never public candidate-facing AI decisions."""
+from app.api.v1.controller_dependencies import provide_inference_admin_get_controller as get_controller
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile

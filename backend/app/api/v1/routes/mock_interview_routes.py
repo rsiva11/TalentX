@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_mock_interview_controller as controller
 """Candidate-only multi-turn voice mock interview endpoints."""
+from app.api.v1.controller_dependencies import provide_mock_interview_controller as controller
 from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, Depends, File, UploadFile, Response, status

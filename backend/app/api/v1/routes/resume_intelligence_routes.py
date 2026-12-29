@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_resume_intelligence_controller as controller
 """Candidate-owned resume chatbot for ATS, building and upskilling."""
+from app.api.v1.controller_dependencies import provide_resume_intelligence_controller as controller
 from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, Depends

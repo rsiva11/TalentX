@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_notification_get_controller as get_controller
 """Authenticated user inbox; only the recipient can read notifications."""
+from app.api.v1.controller_dependencies import provide_notification_get_controller as get_controller
 from typing import Annotated
 
 from bson import ObjectId 

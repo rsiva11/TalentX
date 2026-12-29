@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_career_coach_controller as controller
 """Authenticated candidate-owned career development endpoint."""
+from app.api.v1.controller_dependencies import provide_career_coach_controller as controller
 from typing import Annotated
 
 from bson import ObjectId

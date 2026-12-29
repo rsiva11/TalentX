@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_knowledge_controller as controller
 """Private platform-admin RAG knowledge endpoints."""
+from app.api.v1.controller_dependencies import provide_knowledge_controller as controller
 from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Response, status

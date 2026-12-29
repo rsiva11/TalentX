@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_job_description_controller as controller
 """HR-only job description preview (not automatically persisted or published)."""
+from app.api.v1.controller_dependencies import provide_job_description_controller as controller
 from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, Depends
