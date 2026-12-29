@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_hiring_controller as controller
 """Tenant-bound recruitment recommendation and human hiring approval APIs."""
+from app.api.v1.controller_dependencies import provide_hiring_controller as controller
 from typing import Annotated 
 
 from bson import ObjectId

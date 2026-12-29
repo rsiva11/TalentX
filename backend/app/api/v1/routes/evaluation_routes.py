@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_evaluation_controller as controller
 """Recruiter-only evidence-based panel endpoint."""
+from app.api.v1.controller_dependencies import provide_evaluation_controller as controller
 from typing import Annotated
 from bson import ObjectId
 from fastapi import APIRouter, Depends

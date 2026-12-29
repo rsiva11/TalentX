@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_assessment_controller as controller
 """HR job assessments and candidate-owned answer submissions."""
+from app.api.v1.controller_dependencies import provide_assessment_controller as controller
 from typing import Annotated 
 
 from bson import ObjectId

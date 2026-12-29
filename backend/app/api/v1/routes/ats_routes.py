@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_ats_get_controller as get_controller
 """Candidate ATS score first, followed by actionable builder suggestions.""" 
+from app.api.v1.controller_dependencies import provide_ats_get_controller as get_controller
 from typing import Annotated
 
 from bson import ObjectId

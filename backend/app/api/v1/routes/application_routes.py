@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_application_controller as controller
 """Candidate-only job submission and personal application access."""
+from app.api.v1.controller_dependencies import provide_application_controller as controller
 from typing import Annotated
  
 from bson import ObjectId

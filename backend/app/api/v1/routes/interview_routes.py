@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_interview_controller as controller
 """HR interview invitations, candidate attendance, and recruitment feedback."""
+from app.api.v1.controller_dependencies import provide_interview_controller as controller
 from typing import Annotated
  
 from bson import ObjectId

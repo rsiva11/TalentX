@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_bias_audit_controller as controller
 """Candidate-only audit of one job-to-resume advisory preview."""
+from app.api.v1.controller_dependencies import provide_bias_audit_controller as controller
 from typing import Annotated
 
 from bson import ObjectId

@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_candidate_selection_controller as controller
 """Candidate-only resume-to-published-job preview."""
+from app.api.v1.controller_dependencies import provide_candidate_selection_controller as controller
 from typing import Annotated
 
 from bson import ObjectId

@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_resume_controller as controller
 """Candidate-owned resume upload, list, download and delete endpoints."""
+from app.api.v1.controller_dependencies import provide_resume_controller as controller
 from typing import Annotated
 from urllib.parse import quote
  

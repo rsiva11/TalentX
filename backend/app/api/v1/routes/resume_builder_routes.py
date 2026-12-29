@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_resume_builder_get_controller as get_controller
 """Candidate builder template selection, draft management and PDF/DOCX exports."""
+from app.api.v1.controller_dependencies import provide_resume_builder_get_controller as get_controller
 from typing import Annotated 
 from urllib.parse import quote
 
