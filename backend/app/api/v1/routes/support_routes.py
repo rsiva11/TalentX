@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_support_get_controller as get_controller
 """Candidate support portal and separately authorized platform supporter endpoints."""
+from app.api.v1.controller_dependencies import provide_support_get_controller as get_controller
 from typing import Annotated 
 from fastapi import APIRouter, Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer

@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_audit_get_controller as get_controller
 """Read-only security audit API for verified TalentX platform administrators."""
+from app.api.v1.controller_dependencies import provide_audit_get_controller as get_controller
 from typing import Annotated 
 
 from fastapi import APIRouter, Depends, Query

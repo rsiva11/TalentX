@@ -1,6 +1,6 @@
+"""Candidate registration and email verification routes."""
 from app.api.v1.controller_dependencies import provide_candidate_get_candidate_controller as get_candidate_controller
 from app.api.v1.controller_dependencies import provide_candidate_get_profile_controller as get_profile_controller
-"""Candidate registration and email verification routes."""
 from typing import Annotated
  
 from fastapi import APIRouter, Depends, status

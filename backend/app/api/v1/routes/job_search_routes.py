@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_job_search_get_controller as get_controller
 """Candidate-facing job search and detail routes; no draft or closed job exposure."""
+from app.api.v1.controller_dependencies import provide_job_search_get_controller as get_controller
 from typing import Annotated
 
 from bson import ObjectId 

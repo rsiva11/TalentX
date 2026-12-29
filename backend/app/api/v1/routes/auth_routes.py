@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_auth_get_auth_controller as get_auth_controller
 """Login and verified account endpoints; no public user creation."""
+from app.api.v1.controller_dependencies import provide_auth_get_auth_controller as get_auth_controller
 from typing import Annotated
  
 from fastapi import APIRouter, Depends

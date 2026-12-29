@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_hr_get_controller as get_controller
 """HR invitation is authorized; HR activation uses a one-time emailed token."""
+from app.api.v1.controller_dependencies import provide_hr_get_controller as get_controller
 from typing import Annotated 
 
 from fastapi import APIRouter, Depends

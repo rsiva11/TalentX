@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_platform_admin_get_controller as get_controller
 """Platform Admin-only organization approval and rejection."""
+from app.api.v1.controller_dependencies import provide_platform_admin_get_controller as get_controller
 from typing import Annotated 
 
 from bson import ObjectId

@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_organization_get_controller as get_controller
 """Public organization registration and secure company-admin activation."""
+from app.api.v1.controller_dependencies import provide_organization_get_controller as get_controller
 from typing import Annotated 
 
 from fastapi import APIRouter, Depends, status

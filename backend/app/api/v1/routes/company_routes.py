@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_company_get_controller as get_controller
 """Recruitment company profile endpoints; HR onboarding lives in hr_routes."""
+from app.api.v1.controller_dependencies import provide_company_get_controller as get_controller
 from typing import Annotated
  
 from bson import ObjectId

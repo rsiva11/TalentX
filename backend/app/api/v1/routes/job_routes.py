@@ -1,5 +1,5 @@
-from app.api.v1.controller_dependencies import provide_job_controller as controller
 """Organization-scoped job lifecycle endpoints (HR and company admin only)."""
+from app.api.v1.controller_dependencies import provide_job_controller as controller
 from typing import Annotated
  
 from bson import ObjectId
