@@ -144,7 +144,7 @@ class WorkflowService:
         if record is None:
             raise BadRequestException("Workflow is not awaiting human review")
         try:
-            graph = self._graph()
+            graph = self._graph(tenant_id, thread_id)
             snapshot = await graph.aget_state(self._config(thread_id))
             if "human_review" not in snapshot.next:
                 raise RuntimeError("Invalid approval checkpoint")
