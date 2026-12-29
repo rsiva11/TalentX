@@ -47,6 +47,7 @@ class ExecutionEvent(BaseModel):
     agent: str
     status: Literal["completed", "failed"]
     duration_ms: int = Field(ge=0)
+    attempts: int = Field(default=1, ge=1, le=3)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     error_code: str | None = None
 

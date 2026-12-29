@@ -66,17 +66,32 @@ class WorkflowService:
             state = await graph.aget_state(self._config(thread_id))
             if "human_review" not in state.next:
                 raise RuntimeError("Workflow did not reach human review checkpoint")
-            await self.executions.finish(
-                tenant_id, thread_id, "pending_review",
+            updated = await self.executions.transition(
+                tenant_id, thread_id, "running", "pending_review",
                 agent_nodes=["technical_evaluator", "collaboration_evaluator",
                              "skeptical_auditor", "moderator"],
+                events=output.get("events", [])[:20],
                 execution_duration_ms=int((time.monotonic() - started) * 1000),
             )
+            if updated is None:
+                cancelled = await self.executions.transition(
+                    tenant_id, thread_id, "cancel_requested", "cancelled",
+                )
+                if cancelled is not None:
+                    return {"thread_id": thread_id, "status": "cancelled",
+                            "advisory_only": True}
+                raise RuntimeError("Workflow execution status changed concurrently")
             return {"thread_id": thread_id, "status": "pending_review",
                     "report": output.get("report"), "advisory_only": True}
         except Exception:
             logger.exception("Recruitment workflow failed: %s", thread_id)
-            await self.executions.finish(tenant_id, thread_id, "recovery_required")
+            changed = await self.executions.transition(
+                tenant_id, thread_id, "running", "recovery_required",
+            )
+            if changed is None:
+                await self.executions.transition(
+                    tenant_id, thread_id, "cancel_requested", "cancelled",
+                )
             raise
 
     async def get(self, token, tenant_id, thread_id):
@@ -87,7 +102,8 @@ class WorkflowService:
         return {"thread_id": record["thread_id"], "status": record["status"],
                 "application_id": record["application_id"],
                 "initiated_by": record["initiated_by"],
-                "execution_duration_ms": record.get("execution_duration_ms")}
+                "execution_duration_ms": record.get("execution_duration_ms"),
+                "events": record.get("events", [])}
 
     async def review(self, token, tenant_id, thread_id, body):
         actor = await self._authorize(token, tenant_id)
@@ -117,6 +133,7 @@ class WorkflowService:
             await self.executions.finish(
                 tenant_id, thread_id, output["status"],
                 reviewer_id=decision.reviewer_id,
+                events=output.get("events", [])[:20],
             )
             return {"thread_id": thread_id, "status": output["status"],
                     "report": output["report"], "advisory_only": True}
@@ -154,7 +171,12 @@ class WorkflowService:
         record = await self.executions.transition(
             tenant_id, thread_id, "pending_review", "cancelled",
         )
-        if record is None:
-            raise BadRequestException("Only paused workflows may be cancelled")
-        # The checkpoint is retained for auditing, but cancelled threads cannot resume.
-        return {"thread_id": thread_id, "status": "cancelled"}
+        if record is not None:
+            return {"thread_id": thread_id, "status": "cancelled"}
+        record = await self.executions.transition(
+            tenant_id, thread_id, "running", "cancel_requested",
+        )
+        if record is not None:
+            # Running work is cooperatively cancelled at the next status boundary.
+            return {"thread_id": thread_id, "status": "cancel_requested"}
+        raise BadRequestException("Workflow cannot be cancelled in its current state")

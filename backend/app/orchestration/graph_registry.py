@@ -11,12 +11,15 @@ AgentHandler = Callable[[AgentRequest], object]
 
 
 class AgentRegistry:
-    def __init__(self, handlers: Mapping[AgentName, AgentHandler]):
+    def __init__(self, handlers: Mapping[AgentName, AgentHandler], *, tenant_id: str | None = None):
         self.handlers = dict(handlers)
+        self.tenant_id = tenant_id
         if any(not isinstance(name, AgentName) for name in self.handlers):
             raise ValueError("Agent registry keys must be AgentName values")
 
     async def execute(self, request: AgentRequest) -> AgentResult:
+        if self.tenant_id is not None and request.tenant_id != self.tenant_id:
+            raise PermissionError("Agent request tenant mismatch")
         handler = self.handlers.get(request.agent)
         if handler is None:
             raise RuntimeError(f"Agent {request.agent.value} has not been configured")

@@ -13,6 +13,7 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.orchestration.execution_policy import ExecutionPolicy, run_with_policy
 from app.orchestration.graph_registry import AgentRegistry
 from app.orchestration.routing import validate_routing
 from app.orchestration.state import AgentName, AgentRequest, AgentResult, ExecutionEvent
@@ -25,28 +26,35 @@ class DispatchState(TypedDict, total=False):
     events: Annotated[list[dict], operator.add]
 
 
-def build_agent_graph(registry: AgentRegistry, *, maximum_parallel: int = 4, checkpointer=None):
+def build_agent_graph(registry: AgentRegistry, *, maximum_parallel: int = 4, checkpointer=None, policy: ExecutionPolicy | None = None):
     if not 1 <= maximum_parallel <= 12:
         raise ValueError("maximum_parallel must be between 1 and 12")
     semaphore = asyncio.Semaphore(maximum_parallel)
+    policy = policy or ExecutionPolicy()
     builder = StateGraph(DispatchState)
 
     async def run_agent(state: DispatchState):
         request = AgentRequest.model_validate(state["request"])
         start = time.monotonic()
         async with semaphore:
+            attempts = 0
             try:
-                result = await registry.execute(request)
+                result, attempts = await run_with_policy(
+                    lambda: registry.execute(request), request.agent, policy,
+                )
+            except asyncio.CancelledError:
+                raise
             except Exception:
                 # Do not leak model input, private evidence, or exception messages.
                 result = AgentResult(
                     agent=request.agent, correlation_id=request.correlation_id,
                     status="failed", error_code="AGENT_EXECUTION_FAILED",
                 )
+                attempts = max(1, attempts)
             event = ExecutionEvent(
                 agent=request.agent.value, status=result.status,
                 duration_ms=int((time.monotonic() - start) * 1000),
-                error_code=result.error_code,
+                attempts=attempts, error_code=result.error_code,
             )
             return {
                 "results": [result.model_dump(mode="json")],

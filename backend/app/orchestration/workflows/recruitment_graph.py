@@ -6,6 +6,8 @@ through LangGraph's durable interrupt/resume mechanism.
 from __future__ import annotations
 
 import operator
+import time
+from datetime import datetime, timezone
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -27,6 +29,7 @@ class RecruitmentState(TypedDict, total=False):
     report: dict
     review: dict
     status: str
+    events: Annotated[list[dict], operator.add]
 
 
 def build_recruitment_graph(*, checkpointer):
@@ -34,21 +37,37 @@ def build_recruitment_graph(*, checkpointer):
         raise ValueError("Durable checkpointer is mandatory for human approval")
     builder = StateGraph(RecruitmentState)
 
+    def complete(node: str, data: dict, started: float) -> dict:
+        return {**data, "events": [{
+            "agent": node, "status": "completed",
+            "duration_ms": max(0, int((time.monotonic() - started) * 1000)),
+            "attempts": 1,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }]}
+
     def technical(state: RecruitmentState):
+        started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
-        return {"technical": evaluate_technical(data).model_dump(mode="json")}
+        return complete("technical_evaluator", {
+            "technical": evaluate_technical(data).model_dump(mode="json"),
+        }, started)
 
     def collaboration(state: RecruitmentState):
+        started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
-        return {"collaboration": evaluate_collaboration(data).model_dump(mode="json")}
+        return complete("collaboration_evaluator", {
+            "collaboration": evaluate_collaboration(data).model_dump(mode="json"),
+        }, started)
 
     def skeptical(state: RecruitmentState):
-        return {"skeptical": audit_reports(
+        started = time.monotonic()
+        return complete("skeptical_auditor", {"skeptical": audit_reports(
             EvaluatorReport.model_validate(state["technical"]),
             EvaluatorReport.model_validate(state["collaboration"]),
-        ).model_dump(mode="json")}
+        ).model_dump(mode="json")}, started)
 
     def moderator(state: RecruitmentState):
+        started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
         report = moderate(
             data.application_id, data.job_id,
@@ -56,7 +75,7 @@ def build_recruitment_graph(*, checkpointer):
             EvaluatorReport.model_validate(state["collaboration"]),
             EvaluatorReport.model_validate(state["skeptical"]),
         )
-        return {"report": report.model_dump(mode="json")}
+        return complete("moderator", {"report": report.model_dump(mode="json")}, started)
 
     def human_review(state: RecruitmentState):
         response = interrupt({
@@ -65,11 +84,12 @@ def build_recruitment_graph(*, checkpointer):
             "advisory_only": True,
             "message": "Human recruiter must review evidence. This is not a hiring decision.",
         })
+        started = time.monotonic()
         decision = ApprovalDecision.model_validate(response)
-        return {
+        return complete("human_review", {
             "review": decision.model_dump(mode="json"),
             "status": "acknowledged" if decision.approved else "review_declined",
-        }
+        }, started)
 
     builder.add_node("technical_evaluator", technical)
     builder.add_node("collaboration_evaluator", collaboration)
