@@ -1,6 +1,8 @@
 """Candidate registration and email verification routes."""
-from app.api.v1.controller_dependencies import provide_candidate_get_candidate_controller as get_candidate_controller
-from app.api.v1.controller_dependencies import provide_candidate_get_profile_controller as get_profile_controller
+from app.api.v1.controller_dependencies import (
+    provide_candidate_get_candidate_controller as get_candidate_controller,
+    provide_candidate_get_profile_controller as get_profile_controller,
+)
 from typing import Annotated
  
 from fastapi import APIRouter, Depends, status
@@ -11,7 +13,10 @@ from app.schemas.candidate_schema import (
     CandidateRegistrationStatus, CandidateVerifyOTPRequest,
 )
 from app.schemas.response import SuccessResponse
-    return CandidateController(CandidateService(db, redis))
+
+router = APIRouter(prefix="/candidates", tags=["Candidate Registration"])
+
+
 
 
 CandidateControllerDependency = Annotated[CandidateController, Depends(get_candidate_controller)]
