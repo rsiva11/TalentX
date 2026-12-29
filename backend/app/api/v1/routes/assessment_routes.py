@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_assessment_controller as controller
 """HR job assessments and candidate-owned answer submissions."""
 from typing import Annotated 
 
@@ -8,14 +9,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.questionnaire_preparation.schemas import QuestionGenerationRequest
 from app.controllers.assessment_controller import AssessmentController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.assessment_schema import (
     AssessmentCreate, AssessmentManagement, AssessmentPublic,
     AssessmentSubmission, AssessmentAttemptResponse, AssessmentAttemptList,
     AssessmentQuestionCreate,
 )
 from app.schemas.response import SuccessResponse
-from app.services.assessment_service import AssessmentService
 
 router = APIRouter(tags=["Recruitment Assessments"])
 bearer = HTTPBearer(auto_error=False)
@@ -36,8 +35,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> AssessmentController:
-    return AssessmentController(AssessmentService(db))
 
 
 Controller = Annotated[AssessmentController, Depends(controller)]

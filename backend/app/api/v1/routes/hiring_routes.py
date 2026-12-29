@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_hiring_controller as controller
 """Tenant-bound recruitment recommendation and human hiring approval APIs."""
 from typing import Annotated 
 
@@ -7,13 +8,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.hiring_controller import HiringController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.hiring_schema import (
     HiringCandidateResponse, HiringDecisionRequest, HiringQueueResponse,
     HiringRecommendationRequest, HiringReviewResponse, HiringStatus,
 )
 from app.schemas.response import SuccessResponse
-from app.services.hiring_service import HiringService
 
 router = APIRouter(tags=["Recruitment Hiring Approval"])
 bearer = HTTPBearer(auto_error=False)
@@ -34,8 +33,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> HiringController:
-    return HiringController(HiringService(db))
 
 
 Control = Annotated[HiringController, Depends(controller)]

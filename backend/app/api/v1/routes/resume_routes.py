@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_resume_controller as controller
 """Candidate-owned resume upload, list, download and delete endpoints."""
 from typing import Annotated
 from urllib.parse import quote
@@ -9,10 +10,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.resume_processing.schemas import ResumeProfile
 from app.controllers.resume_controller import ResumeController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
 from app.schemas.resume_schema import ResumeListResponse, ResumeResponse
-from app.services.resume_service import ResumeService
 
 router = APIRouter(prefix="/candidates/resumes", tags=["Candidate Resumes"])
 bearer = HTTPBearer(auto_error=False)
@@ -33,8 +32,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> ResumeController:
-    return ResumeController(ResumeService(db))
 
 
 Controller = Annotated[ResumeController, Depends(controller)]

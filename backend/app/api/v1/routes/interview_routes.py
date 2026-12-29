@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_interview_controller as controller
 """HR interview invitations, candidate attendance, and recruitment feedback."""
 from typing import Annotated
  
@@ -7,13 +8,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.interview_controller import InterviewController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.interview_schema import (
     InterviewFeedbackRequest, InterviewListResponse, InterviewResponse,
     InterviewScheduleRequest,
 )
 from app.schemas.response import SuccessResponse
-from app.services.interview_service import InterviewService
 
 router = APIRouter(tags=["Recruitment Interviews"])
 bearer = HTTPBearer(auto_error=False)
@@ -34,8 +33,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> InterviewController:
-    return InterviewController(InterviewService(db))
 
 
 Control = Annotated[InterviewController, Depends(controller)]

@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_resume_builder_get_controller as get_controller
 """Candidate builder template selection, draft management and PDF/DOCX exports."""
 from typing import Annotated 
 from urllib.parse import quote
@@ -7,11 +8,9 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
 from app.schemas.resume_builder_schema import ResumeDraftResponse, ResumeDraftSave, ResumeTemplateResponse, TemplateId
 from app.controllers.resume_builder_controller import ResumeBuilderController
-from app.services.resume_builder_service import ResumeBuilderService
 
 router = APIRouter(prefix="/candidates/resume-builder", tags=["Resume Builder"])
 bearer = HTTPBearer(auto_error=False)
@@ -25,8 +24,6 @@ def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(be
 
 Token = Annotated[str, Depends(token)]
 
-def get_controller(db: MongoDBDependency) -> ResumeBuilderController:
-    return ResumeBuilderController(ResumeBuilderService(db))
 
 
 Control = Annotated[ResumeBuilderController, Depends(get_controller)]

@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_bias_audit_controller as controller
 """Candidate-only audit of one job-to-resume advisory preview."""
 from typing import Annotated
 
@@ -8,9 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.bias_audit.schemas import BiasAuditReport
 from app.controllers.bias_audit_controller import BiasAuditController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.bias_audit_service import BiasAuditService
 
 router = APIRouter(prefix="/candidates/matches", tags=["Candidate Matching Audits"])
 bearer = HTTPBearer(auto_error=False)
@@ -22,8 +21,6 @@ def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(be
     return credentials.credentials
 
 
-def controller(db: MongoDBDependency) -> BiasAuditController:
-    return BiasAuditController(BiasAuditService(db))
 
 
 def oid(value: str) -> ObjectId:

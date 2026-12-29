@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_candidate_selection_controller as controller
 """Candidate-only resume-to-published-job preview."""
 from typing import Annotated
 
@@ -8,9 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.candidate_selection.schemas import MatchPreview
 from app.controllers.candidate_selection_controller import CandidateSelectionController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.candidate_selection_service import CandidateSelectionService
 
 router = APIRouter(prefix="/candidates/matches", tags=["Candidate Matching"])
 bearer = HTTPBearer(auto_error=False)
@@ -22,8 +21,6 @@ def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(be
     return credentials.credentials
 
 
-def controller(db: MongoDBDependency):
-    return CandidateSelectionController(CandidateSelectionService(db))
 
 
 def oid(value: str) -> ObjectId:

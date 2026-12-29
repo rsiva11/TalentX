@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_application_controller as controller
 """Candidate-only job submission and personal application access."""
 from typing import Annotated
  
@@ -7,11 +8,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.application_controller import ApplicationController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.application_schema import (ApplicationResponse, ApplicationSubmit,
     MyApplicationsResponse, ApplicationStatus, ApplicationStatusChange)
 from app.schemas.response import SuccessResponse
-from app.services.application_service import ApplicationService
 
 router = APIRouter(tags=["Job Applications"])
 bearer = HTTPBearer(auto_error=False)
@@ -32,8 +31,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> ApplicationController:
-    return ApplicationController(ApplicationService(db))
 
 
 Controller = Annotated[ApplicationController, Depends(controller)]
