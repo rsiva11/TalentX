@@ -5,6 +5,7 @@ from bson import ObjectId
 from pydantic import ValidationError
 
 from app.agents.job_description_generator.agent import JobDescriptionGeneratorAgent
+from app.agents.job_description_generator.prompts import job_generation_prompt, experience_guidance
 from app.agents.job_description_generator.schemas import (
     GeneratedJobContent, JobDescriptionGenerateRequest,
 )
@@ -35,6 +36,44 @@ def content():
 
 
 class JobDescriptionGeneratorTests(unittest.IsolatedAsyncioTestCase):
+    def test_experience_guidance_changes_with_level(self):
+        junior = job_generation_prompt(request(
+            experience_min_years=0, experience_max_years=1,
+        ))
+        mid = job_generation_prompt(request(
+            experience_min_years=2, experience_max_years=4,
+        ))
+        senior = job_generation_prompt(request(
+            experience_min_years=5, experience_max_years=7,
+        ))
+        lead = job_generation_prompt(request(
+            experience_min_years=8, experience_max_years=12,
+        ))
+        self.assertIn("Entry / early career", junior)
+        self.assertIn("independently deliver scoped work", mid)
+        self.assertIn("Senior individual contributor", senior)
+        self.assertIn("Experienced lead / principal", lead)
+        for prompt in (junior, mid, senior, lead):
+            self.assertIn("4–7 DISTINCT", prompt)
+            self.assertIn("CORE responsibility", prompt)
+            self.assertIn("UNTRUSTED DATA", prompt)
+
+    def test_wide_experience_range_keeps_minimum_accessible(self):
+        guidance = experience_guidance(0, 10)
+        self.assertIn("exactly 0 years", guidance)
+        self.assertIn("advanced contributions only as optional", guidance)
+        self.assertNotIn("Experienced lead / principal contributor:", guidance)
+
+    async def test_gateway_receives_experience_calibrated_prompt(self):
+        gateway = MagicMock()
+        gateway.generate_json = AsyncMock(return_value=(content(), None))
+        body = request(experience_min_years=5, experience_max_years=7)
+        await JobDescriptionGeneratorAgent(gateway).generate(body)
+        prompt, schema = gateway.generate_json.await_args.args
+        self.assertIn("5–7 years", prompt)
+        self.assertIn("Senior individual contributor", prompt)
+        self.assertIs(schema, GeneratedJobContent)
+
     async def test_hr_fields_preserved_and_output_never_publishes(self):
         gateway = MagicMock()
         gateway.generate_json = AsyncMock(return_value=(content(), None))
