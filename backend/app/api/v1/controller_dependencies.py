@@ -12,6 +12,7 @@ from app.controllers.candidate_selection_controller import CandidateSelectionCon
 from app.controllers.career_coach_controller import CareerCoachController
 from app.controllers.company_controller import CompanyController
 from app.controllers.evaluation_controller import EvaluationController
+from app.controllers.workflow_controller import WorkflowController
 from app.controllers.hiring_controller import HiringController
 from app.controllers.hr_controller import HRController
 from app.controllers.inference_controller import InferenceController
@@ -43,6 +44,7 @@ from app.services.candidate_service import CandidateService
 from app.services.career_coach_service import CareerCoachService
 from app.services.company_service import CompanyService
 from app.services.evaluation_service import EvaluationService
+from app.services.workflow_service import WorkflowService
 from app.services.hiring_service import HiringService
 from app.services.hr_service import HRService
 from app.services.inference_service import InferenceService
@@ -180,3 +182,7 @@ def provide_resume_intelligence_controller(db: MongoDBDependency) -> ResumeIntel
 
 def provide_job_description_controller(db: MongoDBDependency) -> JobDescriptionController:
     return JobDescriptionController(JobDescriptionService(db))
+
+
+def provide_workflow_controller(db: MongoDBDependency) -> WorkflowController:
+    return WorkflowController(WorkflowService(db))
