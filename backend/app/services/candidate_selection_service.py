@@ -2,6 +2,8 @@
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.services.resume_service import ResumeService
+from app.services.bias_audit_service import BiasAuditService
+from app.services.career_coach_service import CareerCoachService
 from app.orchestration.workflows.matching_graph import preview_candidate_match
 
 

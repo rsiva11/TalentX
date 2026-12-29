@@ -83,6 +83,15 @@ class WorkflowService:
                 raise RuntimeError("Workflow execution status changed concurrently")
             return {"thread_id": thread_id, "status": "pending_review",
                     "report": output.get("report"), "advisory_only": True}
+        except asyncio.CancelledError:
+            # Caller cancellation must not leave an indefinitely running record.
+            await self.executions.transition(
+                tenant_id, thread_id, "running", "recovery_required",
+            )
+            await self.executions.transition(
+                tenant_id, thread_id, "cancel_requested", "cancelled",
+            )
+            raise
         except Exception:
             logger.exception("Recruitment workflow failed: %s", thread_id)
             changed = await self.executions.transition(
@@ -130,16 +139,25 @@ class WorkflowService:
             )
             if output.get("status") not in {"acknowledged", "review_declined"}:
                 raise RuntimeError("Approval workflow did not complete")
-            await self.executions.finish(
-                tenant_id, thread_id, output["status"],
+            committed = await self.executions.finish(
+                tenant_id, thread_id, output["status"], expected="resuming",
                 reviewer_id=decision.reviewer_id,
                 events=output.get("events", [])[:20],
             )
+            if committed is None:
+                raise RuntimeError("Workflow review status changed concurrently")
             return {"thread_id": thread_id, "status": output["status"],
                     "report": output["report"], "advisory_only": True}
+        except asyncio.CancelledError:
+            await self.executions.transition(
+                tenant_id, thread_id, "resuming", "recovery_required",
+            )
+            raise
         except Exception:
             logger.exception("Workflow resume failed: %s", thread_id)
-            await self.executions.finish(tenant_id, thread_id, "recovery_required")
+            await self.executions.transition(
+                tenant_id, thread_id, "resuming", "recovery_required",
+            )
             raise
 
     async def recover(self, token, tenant_id, thread_id):
@@ -160,10 +178,21 @@ class WorkflowService:
                 status = snapshot.values["status"]
             else:
                 status = "recovery_required"
-            await self.executions.finish(tenant_id, thread_id, status)
+            committed = await self.executions.finish(
+                tenant_id, thread_id, status, expected="recovering",
+            )
+            if committed is None:
+                raise RuntimeError("Workflow recovery status changed concurrently")
             return {"thread_id": thread_id, "status": status}
+        except asyncio.CancelledError:
+            await self.executions.transition(
+                tenant_id, thread_id, "recovering", "recovery_required",
+            )
+            raise
         except Exception:
-            await self.executions.finish(tenant_id, thread_id, "recovery_required")
+            await self.executions.transition(
+                tenant_id, thread_id, "recovering", "recovery_required",
+            )
             raise
 
     async def cancel(self, token, tenant_id, thread_id):

@@ -67,3 +67,33 @@ class MongoCheckpointTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.drop_database(database)
             await client.close()
+
+    async def test_terminal_transition_cannot_overwrite_cancellation(self):
+        uri = os.environ["TALENTX_TEST_MONGO_URI"]
+        database = "talentx_phase9_" + uuid4().hex
+        client = AsyncMongoClient(uri, serverSelectionTimeoutMS=10000)
+        try:
+            repo = WorkflowExecutionRepository(client[database])
+            thread_id = str(uuid4())
+            await repo.create(
+                tenant_id="tenant", thread_id=thread_id,
+                application_id="application", initiated_by="recruiter",
+            )
+            requested = await repo.transition(
+                "tenant", thread_id, "running", "cancel_requested",
+            )
+            self.assertIsNotNone(requested)
+            self.assertIsNone(await repo.finish(
+                "tenant", thread_id, "pending_review", expected="running",
+            ))
+            cancelled = await repo.finish(
+                "tenant", thread_id, "cancelled",
+                expected="cancel_requested",
+            )
+            self.assertEqual(cancelled["status"], "cancelled")
+            self.assertIsNone(await repo.finish(
+                "tenant", thread_id, "acknowledged", expected="resuming",
+            ))
+        finally:
+            await client.drop_database(database)
+            await client.close()

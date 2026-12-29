@@ -38,8 +38,13 @@ class WorkflowExecutionRepository:
             return_document=ReturnDocument.AFTER,
         )
 
-    async def finish(self, tenant_id, thread_id, status, **fields):
-        await self.collection.update_one(
-            {"_id": thread_id, "tenant_id": str(tenant_id)},
-            {"$set": {"status": status, "updated_at": utcnow(), **fields}},
+    async def finish(self, tenant_id, thread_id, status, *, expected=None, **fields):
+        """Compare-and-swap a terminal/recovery transition.
+
+        Never overwrite cancellation or a concurrently completed review.
+        """
+        if expected is None:
+            raise ValueError("Expected current state is required")
+        return await self.transition(
+            tenant_id, thread_id, expected, status, **fields,
         )
