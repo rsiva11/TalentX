@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_job_controller as controller
 """Organization-scoped job lifecycle endpoints (HR and company admin only)."""
 from typing import Annotated
  
@@ -7,10 +8,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.job_controller import JobController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.job_schema import JobCreate, JobListResponse, JobResponse, JobStatus, JobUpdate
 from app.schemas.response import SuccessResponse
-from app.services.job_service import JobService
 
 router = APIRouter(prefix="/organizations/{tenant_id}/jobs", tags=["Recruitment Jobs"])
 bearer = HTTPBearer(auto_error=False)
@@ -31,8 +30,6 @@ def access(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(b
 Token = Annotated[str, Depends(access)]
 
 
-def controller(db: MongoDBDependency) -> JobController:
-    return JobController(JobService(db))
 
 
 JobControllerDependency = Annotated[JobController, Depends(controller)]

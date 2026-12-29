@@ -1,21 +1,16 @@
+from app.api.v1.controller_dependencies import provide_candidate_get_candidate_controller as get_candidate_controller
+from app.api.v1.controller_dependencies import provide_candidate_get_profile_controller as get_profile_controller
 """Candidate registration and email verification routes."""
 from typing import Annotated
  
 from fastapi import APIRouter, Depends, status
 
 from app.controllers.candidate_controller import CandidateController
-from app.dependencies import MongoDBDependency, RedisDependency
 from app.schemas.candidate_schema import (
     CandidateActivationStatus, CandidateRegistrationRequest,
     CandidateRegistrationStatus, CandidateVerifyOTPRequest,
 )
 from app.schemas.response import SuccessResponse
-from app.services.candidate_service import CandidateService
-
-router = APIRouter(prefix="/candidates", tags=["Candidate Registration"])
-
-
-def get_candidate_controller(db: MongoDBDependency, redis: RedisDependency) -> CandidateController:
     return CandidateController(CandidateService(db, redis))
 
 
@@ -44,7 +39,6 @@ from app.controllers.candidate_controller import CandidateProfileController
 from app.schemas.candidate_schema import (
     CandidateProfileCreate, CandidateProfileResponse, CandidateProfileUpdate,
 )
-from app.services.candidate_profile_service import CandidateProfileService
 
 profile_bearer = HTTPBearer(auto_error=False)
 ProfileCredential = Annotated[HTTPAuthorizationCredentials | None, Depends(profile_bearer)]
@@ -59,8 +53,6 @@ def profile_token(credentials: ProfileCredential) -> str:
 ProfileToken = Annotated[str, Depends(profile_token)]
 
 
-def get_profile_controller(db: MongoDBDependency) -> CandidateProfileController:
-    return CandidateProfileController(CandidateProfileService(db))
 
 
 ProfileController = Annotated[CandidateProfileController, Depends(get_profile_controller)]

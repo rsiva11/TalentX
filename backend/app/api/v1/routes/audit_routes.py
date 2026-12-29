@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_audit_get_controller as get_controller
 """Read-only security audit API for verified TalentX platform administrators."""
 from typing import Annotated 
 
@@ -5,17 +6,13 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.audit_schema import SecurityAuditItem
 from app.schemas.response import SuccessResponse
 from app.controllers.audit_controller import AuditController
-from app.services.audit_service import AuditService
 
 router = APIRouter(prefix="/platform/security", tags=["Platform Security"])
 bearer = HTTPBearer(auto_error=False)
 
-def get_controller(db: MongoDBDependency) -> AuditController:
-    return AuditController(AuditService(db))
 
 
 Control = Annotated[AuditController, Depends(get_controller)]

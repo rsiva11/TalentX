@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_platform_admin_get_controller as get_controller
 """Platform Admin-only organization approval and rejection."""
 from typing import Annotated 
 
@@ -6,19 +7,15 @@ from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.organization_schema import (
     OrganizationRejectRequest, OrganizationReviewResponse, PendingOrganizationResponse,
 )
 from app.schemas.response import SuccessResponse
 from app.controllers.platform_admin_controller import PlatformAdminController
-from app.services.organization_service import OrganizationService
 
 router = APIRouter(prefix="/platform/organizations", tags=["Platform Organization Review"])
 bearer = HTTPBearer(auto_error=False)
 
-def get_controller(db: MongoDBDependency) -> PlatformAdminController:
-    return PlatformAdminController(OrganizationService(db))
 
 
 Control = Annotated[PlatformAdminController, Depends(get_controller)]

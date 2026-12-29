@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_hr_get_controller as get_controller
 """HR invitation is authorized; HR activation uses a one-time emailed token."""
 from typing import Annotated 
 
@@ -8,19 +9,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.hr_controller import HRController
 from app.core.exceptions import UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.hr_schema import (
     HRAcceptInviteRequest, HRActivationResponse, HRInviteRequest, HRInviteResponse, HRInvitationInfo, HRInvitationActionResponse,
 )
 from app.schemas.response import SuccessResponse
-from app.services.hr_service import HRService
 
 router = APIRouter(tags=["HR Onboarding"])
 bearer = HTTPBearer(auto_error=False)
 
 
-def get_controller(db: MongoDBDependency) -> HRController:
-    return HRController(HRService(db))
 
 
 HRControllerDependency = Annotated[HRController, Depends(get_controller)]

@@ -1,10 +1,10 @@
+from app.api.v1.controller_dependencies import provide_support_get_controller as get_controller
 """Candidate support portal and separately authorized platform supporter endpoints."""
 from typing import Annotated 
 from fastapi import APIRouter, Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
 from app.schemas.support_schema import (
     SupporterInviteRequest, SupporterActivateRequest, SupporterInviteResponse,
@@ -12,14 +12,11 @@ from app.schemas.support_schema import (
     SupportTicketResponse, SupportQueueItem, SupportEscalateRequest, SupportResolveRequest,
 )
 from app.controllers.support_controller import SupportController
-from app.services.support_service import SupportService
 
 router = APIRouter(tags=["Candidate Support"])
 bearer = HTTPBearer(auto_error=False)
 Credential = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
-def get_controller(db: MongoDBDependency) -> SupportController:
-    return SupportController(SupportService(db))
 
 
 Control = Annotated[SupportController, Depends(get_controller)]

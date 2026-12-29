@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_job_search_get_controller as get_controller
 """Candidate-facing job search and detail routes; no draft or closed job exposure."""
 from typing import Annotated
 
@@ -6,17 +7,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.controllers.job_search_controller import JobSearchController
 from app.core.exceptions import BadRequestException
-from app.dependencies import MongoDBDependency
 from app.schemas.job_schema import EmploymentType, WorkMode
 from app.schemas.job_search_schema import JobSearchResponse, PublicJobResponse
 from app.schemas.response import SuccessResponse
-from app.services.job_search_service import JobSearchService
 
 router = APIRouter(prefix="/jobs", tags=["Job Discovery"])
 
 
-def get_controller(db: MongoDBDependency) -> JobSearchController:
-    return JobSearchController(JobSearchService(db))
 
 
 Controller = Annotated[JobSearchController, Depends(get_controller)]

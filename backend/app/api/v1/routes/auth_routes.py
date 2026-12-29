@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_auth_get_auth_controller as get_auth_controller
 """Login and verified account endpoints; no public user creation."""
 from typing import Annotated
  
@@ -6,18 +7,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.auth_controller import AuthController
 from app.core.exceptions import UnauthorizedException
-from app.dependencies import MongoDBDependency, RedisDependency
 from app.schemas.auth_schema import AccessTokenResponse, CurrentUserResponse, LoginRequest, RefreshTokenRequest, LogoutResponse
 from app.schemas.response import SuccessResponse
 from app.schemas.password_reset_schema import (ForgotPasswordRequest, ResetPasswordRequest, ForgotPasswordResponse, ResetPasswordResponse)
-from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 bearer = HTTPBearer(auto_error=False)
 
 
-def get_auth_controller(db: MongoDBDependency, redis: RedisDependency) -> AuthController:
-    return AuthController(AuthService(db, redis))
 
 
 AuthControllerDependency = Annotated[AuthController, Depends(get_auth_controller)]
