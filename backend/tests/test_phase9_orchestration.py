@@ -125,3 +125,4 @@ class WorkflowServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(outcome["status"], "acknowledged")
         resume = graph.ainvoke.await_args.args[0]
         self.assertEqual(resume.resume["reviewer_id"], "trusted-recruiter")
+        service._graph.assert_called_once_with("tenant", "thread")
