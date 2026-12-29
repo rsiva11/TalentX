@@ -6,11 +6,11 @@ import logging
 import time
 from uuid import uuid4
 
-from langgraph.checkpoint.mongodb.aio import AsyncMongoDBSaver
 from langgraph.types import Command
 
 from app.agents.debate_panel.schemas import PanelEvidence
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.orchestration.checkpoint_manager import get_checkpoint_saver
 from app.orchestration.state import ApprovalDecision
 from app.orchestration.workflows.recruitment_graph import build_recruitment_graph
 from app.repositories.evaluation_repository import EvaluationEvidenceRepository
@@ -36,9 +36,7 @@ class WorkflowService:
         return actor
 
     def _graph(self):
-        # The shared MongoDB client is owned by the FastAPI application lifespan.
-        saver = AsyncMongoDBSaver(self.db.client, db_name=self.db.name)
-        return build_recruitment_graph(checkpointer=saver)
+        return build_recruitment_graph(checkpointer=get_checkpoint_saver())
 
     @staticmethod
     def _config(thread_id: str):

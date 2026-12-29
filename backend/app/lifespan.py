@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from app.core.config import get_settings
 from app.core.database import connect_db, close_db
 from app.database.redis import redis_manager
+from app.orchestration.checkpoint_manager import close_checkpoint_saver
 
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI):
             await connect_db()
 
             stack.push_async_callback(close_db)
+            stack.callback(close_checkpoint_saver)
 
             logger.info("MongoDB initialization completed")
 
