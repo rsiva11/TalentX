@@ -12,7 +12,9 @@ from app.agents.debate_panel.schemas import PanelEvidence
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.orchestration.checkpoint_manager import get_checkpoint_saver
 from app.orchestration.state import ApprovalDecision
-from app.orchestration.workflows.recruitment_graph import build_recruitment_graph
+from app.orchestration.workflows.recruitment_graph import (
+    WorkflowCancellationRequested, build_recruitment_graph,
+)
 from app.repositories.evaluation_repository import EvaluationEvidenceRepository
 from app.repositories.workflow_execution_repository import WorkflowExecutionRepository
 from app.security.rbac import OrganizationRole, Permission
@@ -35,8 +37,16 @@ class WorkflowService:
             raise ForbiddenException("Recruiter role required")
         return actor
 
-    def _graph(self):
-        return build_recruitment_graph(checkpointer=get_checkpoint_saver())
+    def _graph(self, tenant_id, thread_id):
+        async def should_cancel():
+            record = await self.executions.find(tenant_id, thread_id)
+            if record is None:
+                raise NotFoundException("Workflow not found")
+            return record["status"] in {"cancel_requested", "cancelled"}
+
+        return build_recruitment_graph(
+            checkpointer=get_checkpoint_saver(), should_cancel=should_cancel,
+        )
 
     @staticmethod
     def _config(thread_id: str):
@@ -55,7 +65,7 @@ class WorkflowService:
         )
         started = time.monotonic()
         try:
-            graph = self._graph()
+            graph = self._graph(tenant_id, thread_id)
             output = await asyncio.wait_for(
                 graph.ainvoke(
                     {"evidence": validated.model_dump(mode="json"), "status": "running"},
@@ -83,6 +93,14 @@ class WorkflowService:
                 raise RuntimeError("Workflow execution status changed concurrently")
             return {"thread_id": thread_id, "status": "pending_review",
                     "report": output.get("report"), "advisory_only": True}
+        except WorkflowCancellationRequested:
+            updated = await self.executions.transition(
+                tenant_id, thread_id, "cancel_requested", "cancelled",
+            )
+            if updated is None:
+                raise RuntimeError("Workflow cancellation state changed concurrently")
+            return {"thread_id": thread_id, "status": "cancelled",
+                    "advisory_only": True}
         except asyncio.CancelledError:
             # Caller cancellation must not leave an indefinitely running record.
             await self.executions.transition(
@@ -169,7 +187,7 @@ class WorkflowService:
         if record is None:
             raise BadRequestException("Workflow does not require recovery")
         try:
-            snapshot = await self._graph().aget_state(self._config(thread_id))
+            snapshot = await self._graph(tenant_id, thread_id).aget_state(self._config(thread_id))
             if "human_review" in snapshot.next:
                 status = "pending_review"
             elif not snapshot.next and snapshot.values.get("status") in {

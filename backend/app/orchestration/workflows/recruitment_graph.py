@@ -8,7 +8,7 @@ from __future__ import annotations
 import operator
 import time
 from datetime import datetime, timezone
-from typing import Annotated, TypedDict
+from typing import Annotated, Awaitable, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -19,6 +19,10 @@ from app.agents.debate_panel.schemas import EvaluatorReport, PanelEvidence
 from app.agents.debate_panel.skeptical_auditor import audit_reports
 from app.agents.debate_panel.technical_evaluator import evaluate_technical
 from app.orchestration.state import ApprovalDecision
+
+
+class WorkflowCancellationRequested(Exception):
+    """A persisted cancellation request stopped a workflow at a node boundary."""
 
 
 class RecruitmentState(TypedDict, total=False):
@@ -32,10 +36,14 @@ class RecruitmentState(TypedDict, total=False):
     events: Annotated[list[dict], operator.add]
 
 
-def build_recruitment_graph(*, checkpointer):
+def build_recruitment_graph(*, checkpointer, should_cancel: Callable[[], Awaitable[bool]] | None = None):
     if checkpointer is None:
         raise ValueError("Durable checkpointer is mandatory for human approval")
     builder = StateGraph(RecruitmentState)
+
+    async def check_cancelled():
+        if should_cancel is not None and await should_cancel():
+            raise WorkflowCancellationRequested("Workflow cancellation requested")
 
     def complete(node: str, data: dict, started: float) -> dict:
         return {**data, "events": [{
@@ -45,28 +53,32 @@ def build_recruitment_graph(*, checkpointer):
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }]}
 
-    def technical(state: RecruitmentState):
+    async def technical(state: RecruitmentState):
+        await check_cancelled()
         started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
         return complete("technical_evaluator", {
             "technical": evaluate_technical(data).model_dump(mode="json"),
         }, started)
 
-    def collaboration(state: RecruitmentState):
+    async def collaboration(state: RecruitmentState):
+        await check_cancelled()
         started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
         return complete("collaboration_evaluator", {
             "collaboration": evaluate_collaboration(data).model_dump(mode="json"),
         }, started)
 
-    def skeptical(state: RecruitmentState):
+    async def skeptical(state: RecruitmentState):
+        await check_cancelled()
         started = time.monotonic()
         return complete("skeptical_auditor", {"skeptical": audit_reports(
             EvaluatorReport.model_validate(state["technical"]),
             EvaluatorReport.model_validate(state["collaboration"]),
         ).model_dump(mode="json")}, started)
 
-    def moderator(state: RecruitmentState):
+    async def moderator(state: RecruitmentState):
+        await check_cancelled()
         started = time.monotonic()
         data = PanelEvidence.model_validate(state["evidence"])
         report = moderate(
@@ -77,7 +89,8 @@ def build_recruitment_graph(*, checkpointer):
         )
         return complete("moderator", {"report": report.model_dump(mode="json")}, started)
 
-    def human_review(state: RecruitmentState):
+    async def human_review(state: RecruitmentState):
+        await check_cancelled()
         response = interrupt({
             "kind": "recruiter_acknowledgment",
             "application_id": state["evidence"]["application_id"],
