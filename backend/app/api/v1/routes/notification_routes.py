@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_notification_get_controller as get_controller
 """Authenticated user inbox; only the recipient can read notifications."""
 from typing import Annotated
 
@@ -7,10 +8,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.controllers.notification_controller import NotificationController
 
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.notification_schema import NotificationListResponse, NotificationResponse, ReadAllResponse
 from app.schemas.response import SuccessResponse
-from app.services.notification_service import NotificationService
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 bearer = HTTPBearer(auto_error=False)
@@ -31,8 +30,6 @@ def oid(value: str) -> ObjectId:
     return ObjectId(value)
 
 
-def get_controller(db: MongoDBDependency) -> NotificationController:
-    return NotificationController(NotificationService(db))
 
 
 Controller = Annotated[NotificationController, Depends(get_controller)]

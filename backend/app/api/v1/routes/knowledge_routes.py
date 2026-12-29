@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_knowledge_controller as controller
 """Private platform-admin RAG knowledge endpoints."""
 from typing import Annotated
 from bson import ObjectId
@@ -8,9 +9,7 @@ from app.agents.knowledge_assistant.schemas import (
 )
 from app.controllers.knowledge_controller import KnowledgeController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.knowledge_service import KnowledgeService
 
 router = APIRouter(prefix="/platform/knowledge", tags=["Platform Knowledge Assistant"])
 bearer = HTTPBearer(auto_error=False)
@@ -20,8 +19,6 @@ def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(be
         raise UnauthorizedException()
     return credentials.credentials
 
-def controller(db: MongoDBDependency):
-    return KnowledgeController(KnowledgeService(db))
 
 Token = Annotated[str, Depends(token)]
 Control = Annotated[KnowledgeController, Depends(controller)]

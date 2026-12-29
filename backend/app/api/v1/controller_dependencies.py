@@ -129,3 +129,57 @@ from app.services.hiring_service import HiringService
 
 def provide_hiring_controller(db: MongoDBDependency) -> HiringController:
     return HiringController(HiringService(db))
+
+from app.controllers.notification_controller import NotificationController
+from app.services.notification_service import NotificationService
+
+def provide_notification_get_controller(db: MongoDBDependency) -> NotificationController:
+    return NotificationController(NotificationService(db))
+
+from app.controllers.inference_controller import InferenceController
+from app.services.inference_service import InferenceService
+
+def provide_inference_admin_get_controller(db: MongoDBDependency) -> InferenceController:
+    return InferenceController(InferenceService(db))
+
+from app.controllers.predictive_success_controller import PredictiveSuccessController
+from app.services.predictive_success_service import PredictiveSuccessService
+
+def provide_predictive_success_controller(db: MongoDBDependency) -> PredictiveSuccessController:
+    return PredictiveSuccessController(PredictiveSuccessService(db))
+
+from app.controllers.career_coach_controller import CareerCoachController
+from app.services.career_coach_service import CareerCoachService
+
+def provide_career_coach_controller(db: MongoDBDependency) -> CareerCoachController:
+    return CareerCoachController(CareerCoachService(db))
+
+from app.controllers.mock_interview_controller import MockInterviewController
+from app.services.mock_interview_service import MockInterviewService
+
+def provide_mock_interview_controller(db: MongoDBDependency) -> MockInterviewController:
+    return MockInterviewController(MockInterviewService(db))
+
+from app.controllers.job_intelligence_controller import JobIntelligenceController
+from app.services.job_intelligence_service import JobIntelligenceService
+
+def provide_job_intelligence_controller(db: MongoDBDependency) -> JobIntelligenceController:
+    return JobIntelligenceController(JobIntelligenceService(db))
+
+from app.controllers.knowledge_controller import KnowledgeController
+from app.services.knowledge_service import KnowledgeService
+
+def provide_knowledge_controller(db: MongoDBDependency) -> KnowledgeController:
+    return KnowledgeController(KnowledgeService(db))
+
+from app.controllers.resume_intelligence_controller import ResumeIntelligenceController
+from app.services.resume_intelligence_service import ResumeIntelligenceService
+
+def provide_resume_intelligence_controller(db: MongoDBDependency) -> ResumeIntelligenceController:
+    return ResumeIntelligenceController(ResumeIntelligenceService(db))
+
+from app.controllers.job_description_controller import JobDescriptionController
+from app.services.job_description_service import JobDescriptionService
+
+def provide_job_description_controller(db: MongoDBDependency) -> JobDescriptionController:
+    return JobDescriptionController(JobDescriptionService(db))

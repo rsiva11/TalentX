@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_career_coach_controller as controller
 """Authenticated candidate-owned career development endpoint."""
 from typing import Annotated
 
@@ -8,9 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.career_coach.schemas import CareerPlan
 from app.controllers.career_coach_controller import CareerCoachController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.career_coach_service import CareerCoachService
 
 router = APIRouter(prefix="/candidates/career", tags=["Candidate Career Coach"])
 bearer = HTTPBearer(auto_error=False)
@@ -28,8 +27,6 @@ def oid(raw: str) -> ObjectId:
     return ObjectId(raw)
 
 
-def controller(db: MongoDBDependency) -> CareerCoachController:
-    return CareerCoachController(CareerCoachService(db))
 
 
 @router.get("/jobs/{job_id}/resumes/{resume_id}/plan",

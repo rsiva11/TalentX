@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_inference_admin_get_controller as get_controller
 """Admin-only local model smoke checks, never public candidate-facing AI decisions."""
 from typing import Annotated
 
@@ -7,20 +8,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.controllers.inference_controller import InferenceController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.inference_schema import (
     GenerationOutput, GenerationRequest, JSONExampleOutput, JSONExampleRequest,
     ModelCatalogItem, TranscriptionOutput, VoiceRequest,
 )
 from app.schemas.response import SuccessResponse
-from app.services.inference_service import InferenceService
 
 router = APIRouter(prefix="/platform/inference", tags=["Inference Diagnostics (Admin Only)"])
 bearer = HTTPBearer(auto_error=False)
 
 
-def get_controller(db: MongoDBDependency) -> InferenceController:
-    return InferenceController(InferenceService(db))
 
 
 Control = Annotated[InferenceController, Depends(get_controller)]

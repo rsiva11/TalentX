@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_mock_interview_controller as controller
 """Candidate-only multi-turn voice mock interview endpoints."""
 from typing import Annotated
 from bson import ObjectId
@@ -9,9 +10,7 @@ from app.agents.interview_assistant.schemas import (
 )
 from app.controllers.mock_interview_controller import MockInterviewController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.mock_interview_service import MockInterviewService
 
 router = APIRouter(prefix="/candidates/mock-interviews", tags=["Candidate Voice Mock Interviews"])
 bearer = HTTPBearer(auto_error=False)
@@ -26,8 +25,6 @@ def oid(value: str) -> ObjectId:
         raise BadRequestException("Invalid identifier")
     return ObjectId(value)
 
-def controller(db: MongoDBDependency) -> MockInterviewController:
-    return MockInterviewController(MockInterviewService(db))
 
 Token = Annotated[str, Depends(access)]
 Control = Annotated[MockInterviewController, Depends(controller)]

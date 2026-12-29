@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_resume_intelligence_controller as controller
 """Candidate-owned resume chatbot for ATS, building and upskilling."""
 from typing import Annotated
 from bson import ObjectId
@@ -6,9 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.resume_intelligence.schemas import ResumeChatRequest, ResumeChatResponse
 from app.controllers.resume_intelligence_controller import ResumeIntelligenceController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.resume_intelligence_service import ResumeIntelligenceService
 
 router = APIRouter(prefix="/candidates/resume-intelligence", tags=["Resume Intelligence Chatbot"])
 bearer = HTTPBearer(auto_error=False)
@@ -23,8 +22,6 @@ def oid(value: str) -> ObjectId:
         raise BadRequestException("Invalid identifier")
     return ObjectId(value)
 
-def controller(db: MongoDBDependency) -> ResumeIntelligenceController:
-    return ResumeIntelligenceController(ResumeIntelligenceService(db))
 
 @router.post("/resumes/{resume_id}/chat",
              response_model=SuccessResponse[ResumeChatResponse])

@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_job_intelligence_controller as controller
 """Published job insights, bounded skill sample and candidate-owned suggestions."""
 from typing import Annotated
 
@@ -10,16 +11,12 @@ from app.agents.job_intelligence.schemas import (
 )
 from app.controllers.job_intelligence_controller import JobIntelligenceController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.job_intelligence_service import JobIntelligenceService
 
 router = APIRouter(tags=["Job Intelligence"])
 bearer = HTTPBearer(auto_error=False)
 
 
-def controller(db: MongoDBDependency) -> JobIntelligenceController:
-    return JobIntelligenceController(JobIntelligenceService(db))
 
 
 Control = Annotated[JobIntelligenceController, Depends(controller)]

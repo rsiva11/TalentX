@@ -1,3 +1,4 @@
+from app.api.v1.controller_dependencies import provide_job_description_controller as controller
 """HR-only job description preview (not automatically persisted or published)."""
 from typing import Annotated
 from bson import ObjectId
@@ -9,9 +10,7 @@ from app.agents.job_description_generator.schemas import (
 )
 from app.controllers.job_description_controller import JobDescriptionController
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.dependencies import MongoDBDependency
 from app.schemas.response import SuccessResponse
-from app.services.job_description_service import JobDescriptionService
 
 router = APIRouter(
     prefix="/organizations/{tenant_id}/jobs", tags=["HR Job Description Generator"],
@@ -23,8 +22,6 @@ def token(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(be
         raise UnauthorizedException()
     return credentials.credentials
 
-def controller(db: MongoDBDependency):
-    return JobDescriptionController(JobDescriptionService(db))
 
 @router.post("/generate-description", response_model=SuccessResponse[GeneratedJobPreview])
 async def generate_description(
