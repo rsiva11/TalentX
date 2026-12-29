@@ -38,9 +38,15 @@ def build_agent_graph(registry: AgentRegistry, *, maximum_parallel: int = 4, che
         start = time.monotonic()
         async with semaphore:
             attempts = 0
+
+            async def invoke_once():
+                nonlocal attempts
+                attempts += 1
+                return await registry.execute(request)
+
             try:
-                result, attempts = await run_with_policy(
-                    lambda: registry.execute(request), request.agent, policy,
+                result, _ = await run_with_policy(
+                    invoke_once, request.agent, policy,
                 )
             except asyncio.CancelledError:
                 raise
