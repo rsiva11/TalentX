@@ -1,5 +1,7 @@
 """Local stdio MCP email server; never expose this transport over HTTP."""
 from datetime import datetime
+
+from app.mcp.recruitment_queries import query_history, query_status
 from urllib.parse import quote, urlparse
 
 from app.mcp.smtp_transport import send_message
@@ -136,6 +138,42 @@ async def send_interview_invitation(
 async def submit_approved_recruitment_email(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit one persisted, approved and claimed recruitment communication."""
     return await submit_approved(tenant_id, email_id, lease)
+
+
+@mcp.tool()
+async def submit_assessment_invitation(tenant_id: str, email_id: str, lease: str) -> str:
+    """Submit an approved assessment invitation, using its one-time worker lease."""
+    return await submit_approved(tenant_id, email_id, lease, expected_kind="assessment_invitation")
+
+
+@mcp.tool()
+async def submit_application_status(tenant_id: str, email_id: str, lease: str) -> str:
+    """Submit an approved application update."""
+    return await submit_approved(tenant_id, email_id, lease, expected_kind="application_status")
+
+
+@mcp.tool()
+async def submit_approved_offer_letter(tenant_id: str, email_id: str, lease: str) -> str:
+    """Submit exact offer text reviewed by both HR and company administration."""
+    return await submit_approved(tenant_id, email_id, lease, expected_kind="offer_letter")
+
+
+@mcp.tool()
+async def submit_interview_reminder(tenant_id: str, email_id: str, lease: str) -> str:
+    """Submit a reminder of an existing HR-approved interview invitation."""
+    return await submit_approved(tenant_id, email_id, lease, expected_kind="interview_reminder")
+
+
+@mcp.tool()
+async def recruitment_email_status(access_token: str, tenant_id: str, email_id: str) -> str:
+    """Read tenant-scoped submission metadata with a valid human access token."""
+    return await query_status(access_token, tenant_id, email_id)
+
+
+@mcp.tool()
+async def recruitment_email_history(access_token: str, tenant_id: str, limit: int = 20, offset: int = 0) -> str:
+    """Read tenant-scoped email history, excluding recipients and bodies."""
+    return await query_history(access_token, tenant_id, limit, offset)
 
 
 if __name__ == "__main__":

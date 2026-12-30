@@ -16,4 +16,6 @@ class MCPDiscoveryTests(unittest.IsolatedAsyncioTestCase):
                 await session.initialize()
                 names = {tool.name for tool in (await session.list_tools()).tools}
                 self.assertTrue({"send_candidate_verification_code", "send_interview_invitation",
-                                 "submit_approved_recruitment_email"} <= names)
+                                 "submit_assessment_invitation", "submit_application_status",
+                                 "submit_approved_offer_letter", "submit_interview_reminder",
+                                 "recruitment_email_status", "recruitment_email_history"} <= names)

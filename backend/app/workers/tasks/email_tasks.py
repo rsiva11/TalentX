@@ -28,7 +28,7 @@ async def deliver_one(tenant_id, email_id):
             return
         try:
             async with asyncio.timeout(100):
-                result = await build_delivery_graph(tenant_id, email_id, doc["lease"]).ainvoke(
+                result = await build_delivery_graph(tenant_id, email_id, doc["lease"], kind=doc["kind"]).ainvoke(
                     {}, {"recursion_limit": 4})
                 outcome = result.get("outcome", "unknown")
         except Exception:

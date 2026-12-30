@@ -76,10 +76,13 @@ class RecruitmentEmailRepository:
                       "lease_until": now() + timedelta(seconds=LEASE_SECONDS), "updated_at": now()},
              "$inc": {"attempts": 1}}, return_document=ReturnDocument.AFTER)
 
-    async def begin_submission(self, tenant, email_id, lease):
+    async def begin_submission(self, tenant, email_id, lease, *, expected_kind=None):
+        selector = {"tenant_id": tenant, "_id": email_id, "status": "sending", "lease": lease,
+                    "lease_until": {"$gt": now()}}
+        if expected_kind is not None:
+            selector["kind"] = expected_kind
         return await self.collection.find_one_and_update(
-            {"tenant_id": tenant, "_id": email_id, "status": "sending", "lease": lease,
-             "lease_until": {"$gt": now()}},
+            selector,
             {"$set": {"status": "submitting", "updated_at": now()}},
             return_document=ReturnDocument.AFTER)
 

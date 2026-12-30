@@ -10,7 +10,7 @@ from app.repositories.recruitment_email_repository import RecruitmentEmailReposi
 from app.services.recruitment_email_policy import snapshot
 
 
-async def submit_approved(tenant_id: str, email_id: str, lease: str) -> str:
+async def submit_approved(tenant_id: str, email_id: str, lease: str, *, expected_kind: str | None = None) -> str:
     settings = get_settings()
     if not (settings.recruitment_email_enabled and settings.mcp_email_enabled and settings.mcp_enabled):
         return "failed"
@@ -20,7 +20,7 @@ async def submit_approved(tenant_id: str, email_id: str, lease: str) -> str:
     async with AsyncMongoClient(settings.mongodb_uri.get_secret_value(),
                                 serverSelectionTimeoutMS=settings.mongodb_timeout_ms) as client:
         repo = RecruitmentEmailRepository(client[settings.mongodb_database])
-        doc = await repo.begin_submission(tenant, identifier, lease)
+        doc = await repo.begin_submission(tenant, identifier, lease, expected_kind=expected_kind)
         if not doc:
             # A repeated call must never submit twice or overwrite acceptance.
             return "unknown"

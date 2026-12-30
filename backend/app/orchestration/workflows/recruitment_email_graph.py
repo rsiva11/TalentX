@@ -14,9 +14,18 @@ class DeliveryState(TypedDict, total=False):
     outcome: str
 
 
-def build_delivery_graph(tenant_id: str, email_id: str, lease: str, caller=call_email_tool):
+TOOLS_BY_KIND = {
+    "assessment_invitation": "submit_assessment_invitation",
+    "application_status": "submit_application_status",
+    "offer_letter": "submit_approved_offer_letter",
+    "interview_reminder": "submit_interview_reminder",
+}
+
+
+def build_delivery_graph(tenant_id: str, email_id: str, lease: str, *, kind: str, caller=call_email_tool):
+    tool = TOOLS_BY_KIND[kind]
     async def submit(state):
-        outcome = await caller("submit_approved_recruitment_email",
+        outcome = await caller(tool,
                                {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
         return {"outcome": outcome}
 
