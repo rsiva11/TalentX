@@ -2,6 +2,7 @@
 """TalentX centralized application configuration.""" 
 
 import os
+from urllib.parse import urlsplit
 import ipaddress
 
 from functools import lru_cache
@@ -402,6 +403,8 @@ class Settings(BaseSettings):
 
     smtp_use_tls: bool = True
 
+    email_public_base_url: str = "http://localhost:5173"
+
     # ==============================================
     # OTP
     # ==============================================
@@ -651,6 +654,22 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "MCP must be enabled for email tools"
                 )
+
+        public_url = urlsplit(self.email_public_base_url)
+        if (public_url.scheme not in {"http", "https"} or not public_url.hostname
+                or public_url.username or public_url.password or public_url.query
+                or public_url.fragment or public_url.path not in {"", "/"}):
+            raise ValueError("EMAIL_PUBLIC_BASE_URL must be an HTTP(S) origin")
+        if self.mcp_email_enabled:
+            if not self.smtp_use_tls:
+                raise ValueError("Authenticated SMTP requires STARTTLS")
+            if not all((self.smtp_username, self.smtp_from_email,
+                        self.smtp_password and self.smtp_password.get_secret_value())):
+                raise ValueError("SMTP credentials and sender must be configured")
+            if self.app_env in {"production", "staging"} and (
+                public_url.scheme != "https" or public_url.hostname in {"localhost", "127.0.0.1", "::1"}
+            ):
+                raise ValueError("Production email links require a public HTTPS origin")
 
         return self
 

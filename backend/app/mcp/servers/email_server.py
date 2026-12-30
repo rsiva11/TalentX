@@ -1,7 +1,8 @@
 """Local stdio MCP email server; never expose this transport over HTTP."""
-from email.message import EmailMessage
+from datetime import datetime
+from urllib.parse import quote, urlparse
 
-import aiosmtplib
+from app.mcp.smtp_transport import send_message
 from mcp.server.fastmcp import FastMCP
 
 from app.core.config import get_settings
@@ -13,21 +14,9 @@ async def _send_email(email: str, subject: str, body: str) -> str:
     settings = get_settings()
     if not settings.mcp_enabled or not settings.mcp_email_enabled:
         raise RuntimeError("MCP email is not enabled")
-    password = settings.smtp_password.get_secret_value() if settings.smtp_password else ""
-    if not all((settings.smtp_username, password, settings.smtp_from_email)):
-        raise RuntimeError("SMTP email credentials are not configured")
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = settings.smtp_from_email
-    message["To"] = email
-    message.set_content(body)
-    smtp = aiosmtplib.SMTP(
-        hostname=settings.smtp_host, port=settings.smtp_port,
-        start_tls=settings.smtp_use_tls, timeout=20,
-    )
-    async with smtp:
-        await smtp.login(settings.smtp_username, password)
-        await smtp.send_message(message)
+    result = await send_message(settings, email, subject, body)
+    if result != "accepted":
+        raise RuntimeError("Email submission was not confirmed")
     return "sent"
 
 
@@ -67,9 +56,7 @@ async def send_company_admin_invitation(
     """Email a one-time password-setup link; never email passwords."""
     if len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid admin setup invitation")
-    from urllib.parse import quote
-    # Development URL; frontend route must be implemented separately.
-    link = "http://localhost:5173/organization/setup-password?token=" + quote(token, safe="")
+    link = get_settings().email_public_base_url.rstrip("/") + "/organization/setup-password?token=" + quote(token, safe="")
     return await _send_email(
         email, "TalentX - Organization approved, set up your admin account",
         f"{organization_name} has been approved on TalentX.\n\n"
@@ -93,8 +80,7 @@ async def send_supporter_invitation(email: str, token: str, expires_hours: int) 
     """Deliver an expiring platform supporter setup token."""
     if len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid invitation")
-    from urllib.parse import quote
-    link = "http://localhost:5173/support/setup-password?token=" + quote(token, safe="")
+    link = get_settings().email_public_base_url.rstrip("/") + "/support/setup-password?token=" + quote(token, safe="")
     return await _send_email(
         email, "TalentX - Supporter account invitation",
         "You have been invited by TalentX Admin to handle candidate support queries.\n"
@@ -108,8 +94,7 @@ async def send_password_reset(email: str, token: str, expires_minutes: int) -> s
     """Deliver an expiring single-use reset link; no credentials are emailed."""
     if len(token) < 32 or expires_minutes != 30:
         raise ValueError("Invalid password reset request")
-    from urllib.parse import quote
-    link = "http://localhost:5173/reset-password?token=" + quote(token, safe="")
+    link = get_settings().email_public_base_url.rstrip("/") + "/reset-password?token=" + quote(token, safe="")
     return await _send_email(
         email, "TalentX - Reset your password",
         "A password reset was requested for your TalentX account.\n\n"
@@ -125,8 +110,6 @@ async def send_interview_invitation(
     scheduled_at: str, meeting_url: str, expires_at: str,
 ) -> str:
     """Notify a shortlisted candidate of a one-day recruitment interview window."""
-    from datetime import datetime
-    from urllib.parse import urlparse
 
     starts = datetime.fromisoformat(scheduled_at)
     ends = datetime.fromisoformat(expires_at)
@@ -142,7 +125,7 @@ async def send_interview_invitation(
         f"Scheduled start: {scheduled_at}\n"
         f"Interview link: {meeting_url}\n"
         f"Attend before: {expires_at} (24 hours after invitation).\n\n"
-        "Candidate portal: http://localhost:5173/candidate/interviews\n"
+        f"Candidate portal: {get_settings().email_public_base_url.rstrip('/')}/candidate/interviews\n"
         "Open TalentX, view your interview, and check in when your interview starts.\n"
         "If you need an alternative slot, contact the recruiter before the deadline.\n",
     )
