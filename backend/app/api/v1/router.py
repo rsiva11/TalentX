@@ -36,6 +36,8 @@ from app.api.v1.routes.job_description_routes import router as job_description_r
 
 from app.api.v1.routes.workflow_routes import router as workflow_router
 
+from app.api.v1.routes.email_routes import router as email_router
+
 api_router = APIRouter()
 
 api_router.include_router(system_router)
@@ -70,3 +72,5 @@ api_router.include_router(resume_intelligence_router)
 api_router.include_router(job_description_router)
 
 api_router.include_router(workflow_router)
+
+api_router.include_router(email_router)

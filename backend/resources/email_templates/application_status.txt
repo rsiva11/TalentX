@@ -1,0 +1,5 @@
+Your application for $job at $organization is now $status.
+
+Sign in to TalentX to review your application and any available next steps.
+
+TalentX recruitment communications

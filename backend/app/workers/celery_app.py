@@ -10,10 +10,11 @@ celery_app = Celery(
     "talentx",
     broker=settings.celery_broker_url.get_secret_value(),
     backend=settings.celery_result_backend.get_secret_value(),
-    include=["app.workers.tasks.system_tasks"],
+    include=["app.workers.tasks.system_tasks", "app.workers.tasks.email_tasks"],
 )
 
 celery_app.conf.update(
+    beat_schedule={"recruitment-email-pump": {"task": "talentx.email.pump", "schedule": 30.0, "options": {"expires": 25}}},
     task_default_queue=DEFAULT_QUEUE,
     task_default_routing_key=DEFAULT_QUEUE,
     task_queues=QUEUES,

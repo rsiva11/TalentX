@@ -1,0 +1,5 @@
+$organization has approved the following offer letter for your application for $job.
+
+$letter
+
+Contact your recruiter to confirm next steps. TalentX does not independently determine or modify offer terms.
