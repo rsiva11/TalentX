@@ -10,11 +10,10 @@ from langgraph.types import Command
 
 from app.agents.debate_panel.schemas import PanelEvidence
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.orchestration.cancellation import WorkflowCancellationRequested, run_cancellable
 from app.orchestration.checkpoint_manager import get_checkpoint_saver
 from app.orchestration.state import ApprovalDecision
-from app.orchestration.workflows.recruitment_graph import (
-    WorkflowCancellationRequested, build_recruitment_graph,
-)
+from app.orchestration.workflows.recruitment_graph import build_recruitment_graph
 from app.repositories.evaluation_repository import EvaluationEvidenceRepository
 from app.repositories.workflow_execution_repository import WorkflowExecutionRepository
 from app.security.rbac import OrganizationRole, Permission
@@ -37,12 +36,15 @@ class WorkflowService:
             raise ForbiddenException("Recruiter role required")
         return actor
 
+    async def _should_cancel(self, tenant_id, thread_id):
+        record = await self.executions.find(tenant_id, thread_id)
+        if record is None:
+            raise NotFoundException("Workflow not found")
+        return record["status"] in {"cancel_requested", "cancelled"}
+
     def _graph(self, tenant_id, thread_id):
         async def should_cancel():
-            record = await self.executions.find(tenant_id, thread_id)
-            if record is None:
-                raise NotFoundException("Workflow not found")
-            return record["status"] in {"cancel_requested", "cancelled"}
+            return await self._should_cancel(tenant_id, thread_id)
 
         return build_recruitment_graph(
             checkpointer=get_checkpoint_saver(), should_cancel=should_cancel,
@@ -66,12 +68,13 @@ class WorkflowService:
         started = time.monotonic()
         try:
             graph = self._graph(tenant_id, thread_id)
-            output = await asyncio.wait_for(
+            output = await run_cancellable(
                 graph.ainvoke(
                     {"evidence": validated.model_dump(mode="json"), "status": "running"},
                     self._config(thread_id),
                 ),
-                timeout=120,
+                should_cancel=lambda: self._should_cancel(tenant_id, thread_id),
+                timeout_seconds=120,
             )
             state = await graph.aget_state(self._config(thread_id))
             if "human_review" not in state.next:

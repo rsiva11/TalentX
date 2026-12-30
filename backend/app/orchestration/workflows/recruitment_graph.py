@@ -18,11 +18,8 @@ from app.agents.debate_panel.moderator import moderate
 from app.agents.debate_panel.schemas import EvaluatorReport, PanelEvidence
 from app.agents.debate_panel.skeptical_auditor import audit_reports
 from app.agents.debate_panel.technical_evaluator import evaluate_technical
+from app.orchestration.cancellation import WorkflowCancellationRequested
 from app.orchestration.state import ApprovalDecision
-
-
-class WorkflowCancellationRequested(Exception):
-    """A persisted cancellation request stopped a workflow at a node boundary."""
 
 
 class RecruitmentState(TypedDict, total=False):
