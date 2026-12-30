@@ -48,6 +48,12 @@ class InterviewRepository:
             return_document=ReturnDocument.AFTER,
         )
 
+    async def mark_delivery_unknown(self, interview_id: ObjectId) -> None:
+        await self.collection.update_one(
+            {"_id": interview_id, "status": "pending_delivery"},
+            {"$set": {"status": "delivery_unknown", "updated_at": datetime.now(timezone.utc)}},
+        )
+
     async def remove_pending(self, interview_id: ObjectId) -> None:
         await self.collection.delete_one({"_id": interview_id, "status": "pending_delivery"})
 
@@ -55,12 +61,12 @@ class InterviewRepository:
                             interview_id: ObjectId) -> dict | None:
         return await self.collection.find_one({
             "_id": interview_id, "candidate_id": candidate_id,
-            "status": {"$ne": "pending_delivery"},
+            "status": {"$nin": ["pending_delivery", "delivery_unknown"]},
         })
 
     async def candidate_list(self, candidate_id: ObjectId, limit: int,
                              offset: int) -> tuple[list[dict], int]:
-        selector = {"candidate_id": candidate_id, "status": {"$ne": "pending_delivery"}}
+        selector = {"candidate_id": candidate_id, "status": {"$nin": ["pending_delivery", "delivery_unknown"]}}
         total = await self.collection.count_documents(selector)
         docs = await self.collection.find(selector).sort(
             [("scheduled_at", -1), ("_id", -1)]
@@ -76,7 +82,7 @@ class InterviewRepository:
 
     async def organization_list(self, tenant_id: ObjectId, limit: int,
                                 offset: int) -> tuple[list[dict], int]:
-        selector = {"tenant_id": tenant_id, "status": {"$ne": "pending_delivery"}}
+        selector = {"tenant_id": tenant_id}
         total = await self.collection.count_documents(selector)
         docs = await self.collection.find(selector).sort(
             [("scheduled_at", -1), ("_id", -1)]

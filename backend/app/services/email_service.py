@@ -1,6 +1,14 @@
 """MCP-only email delivery via locally isolated stdio tool server.""" 
 from app.mcp.client import call_email_tool
 from app.core.exceptions import ServiceUnavailableException
+from app.core.config import get_settings
+
+
+class EmailSubmissionUnknown(ServiceUnavailableException):
+    """An email may already have been accepted; do not automatically resend."""
+
+    def __init__(self):
+        super().__init__("Email submission is unconfirmed; recruiter review required")
 
 
 async def _send_with_mcp(tool: str, arguments: dict) -> None:
@@ -67,8 +75,18 @@ async def send_interview_invitation(
     scheduled_at: str, meeting_url: str, expires_at: str,
 ) -> None:
     """Send recruitment interview details via configured MCP email service."""
-    await _send_with_mcp("send_interview_invitation", {
-        "email": email, "organization_name": organization_name,
-        "job_title": job_title, "scheduled_at": scheduled_at,
-        "meeting_url": meeting_url, "expires_at": expires_at,
-    })
+    settings = get_settings()
+    if not (settings.mcp_enabled and settings.mcp_email_enabled):
+        raise ServiceUnavailableException("Email tools disabled")
+    try:
+        outcome = await call_email_tool("send_interview_invitation", {
+            "email": email, "organization_name": organization_name,
+            "job_title": job_title, "scheduled_at": scheduled_at,
+            "meeting_url": meeting_url, "expires_at": expires_at,
+        })
+    except Exception:
+        raise EmailSubmissionUnknown() from None
+    if outcome in {"failed", "retryable"}:
+        raise ServiceUnavailableException("Interview email was not accepted")
+    if outcome != "sent":
+        raise EmailSubmissionUnknown()

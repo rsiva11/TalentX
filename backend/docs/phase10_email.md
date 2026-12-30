@@ -72,3 +72,19 @@ isolated test server, never production Atlas. Tests must not send real email.
 Monitor queued/sending/unknown records, worker failures and broker backlog.
 The feature is not production-certified until CI, live Redis/worker recovery,
 approved-provider acceptance, and operational security checks pass.
+
+## Existing interview invitations and MCP tools
+The original synchronous invitation keeps its unique pending interview record if
+the MCP transport outcome is ambiguous. HR can see pending_delivery or
+delivery_unknown; candidates do not see these unconfirmed invitations.
+Explicit SMTP refusal removes the pending record so HR may retry. A worker
+crash or an uncertain submission requires manual reconciliation with provider
+logs; there is no automatic replay or automatic activation.
+
+Typed MCP submission tools: submit_assessment_invitation,
+submit_application_status, submit_approved_offer_letter,
+submit_interview_reminder. They require a one-time worker lease and enforce
+the expected persisted kind. Read-only recruitment_email_status and
+recruitment_email_history require an authenticated human token and return
+metadata only. Never put the token or submission lease into model prompts,
+model tool registries, logs, or persisted LangGraph state.

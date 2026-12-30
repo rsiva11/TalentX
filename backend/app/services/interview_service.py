@@ -17,7 +17,7 @@ from app.schemas.interview_schema import (
 from app.security.jwt_manager import decode_access_token
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
-from app.services.email_service import send_interview_invitation
+from app.services.email_service import EmailSubmissionUnknown, send_interview_invitation
 from app.services.notification_service import NotificationService
 
 WINDOW = timedelta(hours=24)
@@ -104,6 +104,10 @@ class InterviewService:
                 meeting_url=str(request.meeting_url),
                 expires_at=(sent_at + WINDOW).isoformat(),
             )
+        except EmailSubmissionUnknown:
+            # An SMTP timeout or lost acknowledgement may still mean acceptance.
+            await self.repo.mark_delivery_unknown(pending["_id"])
+            raise
         except Exception:
             await self.repo.remove_pending(pending["_id"])
             raise

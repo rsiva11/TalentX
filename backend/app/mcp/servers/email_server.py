@@ -13,12 +13,14 @@ from app.core.config import get_settings
 mcp = FastMCP("TalentX Email")
 
 
-async def _send_email(email: str, subject: str, body: str) -> str:
+async def _send_email(email: str, subject: str, body: str, *, report_outcome: bool = False) -> str:
     settings = get_settings()
     if not settings.mcp_enabled or not settings.mcp_email_enabled:
         raise RuntimeError("MCP email is not enabled")
     result = await send_message(settings, email, subject, body)
     if result != "accepted":
+        if report_outcome:
+            return result
         raise RuntimeError("Email submission was not confirmed")
     return "sent"
 
@@ -131,6 +133,7 @@ async def send_interview_invitation(
         f"Candidate portal: {get_settings().email_public_base_url.rstrip('/')}/candidate/interviews\n"
         "Open TalentX, view your interview, and check in when your interview starts.\n"
         "If you need an alternative slot, contact the recruiter before the deadline.\n",
+        report_outcome=True,
     )
 
 

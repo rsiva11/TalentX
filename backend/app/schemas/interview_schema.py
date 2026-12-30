@@ -8,6 +8,8 @@ from app.schemas.common_schema import BaseRequest, BaseResponse, ObjectIdString
 
 
 class InterviewStatus(StrEnum):
+    PENDING_DELIVERY = "pending_delivery"
+    DELIVERY_UNKNOWN = "delivery_unknown"
     INVITED = "invited"
     CHECKED_IN = "checked_in"
     COMPLETED = "completed"
@@ -50,8 +52,8 @@ class InterviewResponse(BaseResponse):
     candidate_id: ObjectIdString
     scheduled_by: ObjectIdString
     scheduled_at: datetime
-    sent_at: datetime
-    expires_at: datetime
+    sent_at: datetime | None = None
+    expires_at: datetime | None = None
     status: InterviewStatus
     meeting_url: str
     instructions: str
