@@ -1,5 +1,6 @@
 """Cancellation supervisor and Mongo-backed service lifecycle integration tests."""
 import asyncio
+from datetime import datetime, timedelta, timezone
 import os
 import unittest
 from types import SimpleNamespace
@@ -165,3 +166,69 @@ class MongoWorkflowServiceLifecycleTests(unittest.IsolatedAsyncioTestCase):
         )
         recovered = await self.service.recover("token", self.tenant, thread_id)
         self.assertEqual(recovered["status"], "pending_review")
+
+    async def test_abandoned_running_workflow_rehydrates_checkpoint(self):
+        started = await self.service.start("token", self.tenant, self.application)
+        thread_id = started["thread_id"]
+        await self.service.executions.transition(
+            self.tenant, thread_id, "pending_review", "running",
+        )
+        await self.service.executions.collection.update_one(
+            {"_id": thread_id, "tenant_id": self.tenant},
+            {"$set": {"updated_at": datetime.now(timezone.utc) - timedelta(minutes=10)}},
+        )
+        recovered = await self.service.recover("token", self.tenant, thread_id)
+        self.assertEqual(recovered["status"], "pending_review")
+
+    async def test_stale_cancel_request_becomes_cancelled_without_replay(self):
+        started = await self.service.start("token", self.tenant, self.application)
+        thread_id = started["thread_id"]
+        await self.service.executions.transition(
+            self.tenant, thread_id, "pending_review", "running",
+        )
+        await self.service.executions.transition(
+            self.tenant, thread_id, "running", "cancel_requested",
+        )
+        await self.service.executions.collection.update_one(
+            {"_id": thread_id, "tenant_id": self.tenant},
+            {"$set": {"updated_at": datetime.now(timezone.utc) - timedelta(minutes=10)}},
+        )
+        recovered = await self.service.recover("token", self.tenant, thread_id)
+        self.assertEqual(recovered["status"], "cancelled")
+        self.assertEqual(
+            (await self.service.executions.find(self.tenant, thread_id))["status"],
+            "cancelled",
+        )
+
+    async def test_recent_running_workflow_cannot_be_stolen_by_recovery(self):
+        started = await self.service.start("token", self.tenant, self.application)
+        thread_id = started["thread_id"]
+        await self.service.executions.transition(
+            self.tenant, thread_id, "pending_review", "running",
+        )
+        from app.core.exceptions import BadRequestException
+
+        with self.assertRaises(BadRequestException):
+            await self.service.recover("token", self.tenant, thread_id)
+        self.assertEqual(
+            (await self.service.executions.find(self.tenant, thread_id))["status"],
+            "running",
+        )
+
+    async def test_other_tenant_cannot_reconcile_abandoned_workflow(self):
+        started = await self.service.start("token", self.tenant, self.application)
+        thread_id = started["thread_id"]
+        await self.service.executions.transition(
+            self.tenant, thread_id, "pending_review", "running",
+        )
+        await self.service.executions.collection.update_one(
+            {"_id": thread_id, "tenant_id": self.tenant},
+            {"$set": {"updated_at": datetime.now(timezone.utc) - timedelta(minutes=10)}},
+        )
+        self.assertIsNone(
+            await self.service.executions.reconcile_stale("unrelated-tenant", thread_id),
+        )
+        self.assertEqual(
+            (await self.service.executions.find(self.tenant, thread_id))["status"],
+            "running",
+        )

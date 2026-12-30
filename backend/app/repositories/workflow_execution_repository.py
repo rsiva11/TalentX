@@ -1,5 +1,5 @@
 """Tenant-isolated metadata; LangGraph checkpoints live in MongoDB saver."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from pymongo import ReturnDocument
 
@@ -47,4 +47,34 @@ class WorkflowExecutionRepository:
             raise ValueError("Expected current state is required")
         return await self.transition(
             tenant_id, thread_id, expected, status, **fields,
+        )
+
+    async def reconcile_stale(self, tenant_id, thread_id, *, stale_after_seconds=300):
+        """Reconcile abandoned work using a compare-and-swap time boundary.
+
+        Active workers update state within 120s (start) or 60s (review).
+        Never replay a potentially committed graph action.
+        """
+        if stale_after_seconds < 240:
+            raise ValueError("Recovery safety window must be at least 240 seconds")
+        cutoff = utcnow() - timedelta(seconds=stale_after_seconds)
+        return await self.collection.find_one_and_update(
+            {
+                "_id": thread_id,
+                "tenant_id": str(tenant_id),
+                "status": {"$in": ["running", "resuming", "cancel_requested"]},
+                "updated_at": {"$lte": cutoff},
+            },
+            [
+                {"$set": {
+                    "status": {
+                        "$cond": [
+                            {"$eq": ["$status", "cancel_requested"]},
+                            "cancelled", "recovery_required",
+                        ]
+                    },
+                    "updated_at": "$$NOW",
+                }},
+            ],
+            return_document=ReturnDocument.AFTER,
         )

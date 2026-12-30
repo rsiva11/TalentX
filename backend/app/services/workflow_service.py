@@ -188,6 +188,14 @@ class WorkflowService:
             tenant_id, thread_id, "recovery_required", "recovering",
         )
         if record is None:
+            stale = await self.executions.reconcile_stale(tenant_id, thread_id)
+            if stale is not None and stale["status"] == "cancelled":
+                return {"thread_id": thread_id, "status": "cancelled"}
+            if stale is not None and stale["status"] == "recovery_required":
+                record = await self.executions.transition(
+                    tenant_id, thread_id, "recovery_required", "recovering",
+                )
+        if record is None:
             raise BadRequestException("Workflow does not require recovery")
         try:
             snapshot = await self._graph(tenant_id, thread_id).aget_state(self._config(thread_id))
