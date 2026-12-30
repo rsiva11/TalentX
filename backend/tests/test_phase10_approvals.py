@@ -26,7 +26,7 @@ class ApprovalTests(unittest.IsolatedAsyncioTestCase):
                     "resource_id": ObjectId(), "kind": "offer_letter", "status": "draft",
                     "attempts": 0, "created_at": now(), "updated_at": now(),
                     "payload": seal(self.settings, self.payload), "content_hash": digest(self.payload)}
-        self.service = RecruitmentEmailService({})
+        self.service = RecruitmentEmailService({"recruitment_emails": object()})
         self.repo = AsyncMock()
         self.repo.get.return_value = self.doc
         self.repo.member.return_value = True
