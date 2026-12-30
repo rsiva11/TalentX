@@ -2,6 +2,7 @@
 """TalentX centralized application configuration.""" 
 
 import os
+import ipaddress
 
 from functools import lru_cache
 from pathlib import Path
@@ -154,6 +155,10 @@ class Settings(BaseSettings):
     mongodb_uri: SecretStr
 
     mongodb_database: str = "talentx_db"
+
+    # Optional resolver override for broken Windows/VPN DNS on SRV URIs.
+    # Keep empty to respect the operating system and production DNS.
+    mongodb_dns_servers: list[str] = Field(default_factory=list)
 
     mongodb_max_pool_size: int = Field(
         default=100, ge=1
@@ -572,6 +577,12 @@ class Settings(BaseSettings):
 
         uri = self.mongodb_uri.get_secret_value()
 
+        for server in self.mongodb_dns_servers:
+            try:
+                ipaddress.ip_address(server)
+            except ValueError:
+                raise ValueError("MONGODB_DNS_SERVERS must contain IP addresses") from None
+
         if not uri.startswith(
             ("mongodb://", "mongodb+srv://")
         ):
@@ -652,4 +663,9 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return the shared application settings."""
 
-    return Settings(app_env=ACTIVE_ENV)
+    settings = Settings(app_env=ACTIVE_ENV)
+    # Apply before synchronous or asynchronous PyMongo clients are constructed.
+    if settings.mongodb_dns_servers and settings.mongodb_uri.get_secret_value().startswith("mongodb+srv://"):
+        from app.core.mongodb_dns import configure_mongodb_dns
+        configure_mongodb_dns(settings.mongodb_dns_servers)
+    return settings
