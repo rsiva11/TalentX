@@ -72,7 +72,7 @@ async def send_password_reset(email: str, token: str, *, expires_minutes: int) -
 
 async def send_interview_invitation(
     email: str, *, organization_name: str, job_title: str,
-    scheduled_at: str, meeting_url: str, expires_at: str,
+    available_at: str, meeting_url: str, expires_at: str,
 ) -> None:
     """Send recruitment interview details via configured MCP email service."""
     settings = get_settings()
@@ -81,7 +81,7 @@ async def send_interview_invitation(
     try:
         outcome = await call_email_tool("send_interview_invitation", {
             "email": email, "organization_name": organization_name,
-            "job_title": job_title, "scheduled_at": scheduled_at,
+            "job_title": job_title, "available_at": available_at,
             "meeting_url": meeting_url, "expires_at": expires_at,
         })
     except Exception:

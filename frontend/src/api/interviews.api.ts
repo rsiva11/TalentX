@@ -5,8 +5,7 @@ export interface Interview {
   id: string;
   application_id: string;
   job_id: string;
-  scheduled_at: string;
-  sent_at: string;
+  sent_at: string | null;
   expires_at: string;
   status: InterviewStatus;
   meeting_url: string;

@@ -1,11 +1,11 @@
-"""Interview invitations expire 24 hours after HR email delivery.""" 
-from datetime import datetime, timedelta, timezone
+"""Candidates can start an interview any time in the 24-hour invitation window.""" 
+from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from app.core.exceptions import BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException
+from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException, UnauthorizedException
 from app.database.collections import CollectionName
 from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.interview_repository import InterviewRepository
@@ -20,8 +20,6 @@ from app.security.tenant_context import resolve_tenant_context
 from app.services.email_service import EmailSubmissionUnknown, send_interview_invitation
 from app.services.notification_service import NotificationService
 
-WINDOW = timedelta(hours=24)
-
 
 class InterviewService:
     def __init__(self, db: AsyncDatabase):
@@ -35,7 +33,7 @@ class InterviewService:
             self.db, token, tenant_id, permission=Permission.APPLICATIONS_REVIEW,
         )
         if context.role != OrganizationRole.RECRUITER:
-            raise ForbiddenException("Only HR recruiters may schedule interviews or record feedback")
+            raise ForbiddenException("Only HR recruiters may invite candidates or record feedback")
         return context
 
     async def _org(self, token: str, tenant_id: ObjectId):
@@ -74,9 +72,6 @@ class InterviewService:
             raise NotFoundException("Application not found")
         if app["status"] != "shortlisted":
             raise ConflictException("Only shortlisted candidates may be invited to interview")
-        now = datetime.now(timezone.utc)
-        if not now < request.scheduled_at < now + WINDOW:
-            raise BadRequestException("Interview must be scheduled within the next 24 hours")
         candidate = await self.users.by_id(app["candidate_id"])
         if candidate is None or candidate.get("is_active") is not True or not candidate.get("email_verified"):
             raise ConflictException("Candidate account is inactive or unverified")
@@ -88,19 +83,16 @@ class InterviewService:
         try:
             pending = await self.repo.create_pending(
                 application=app, recruiter_id=actor.user_id,
-                scheduled_at=request.scheduled_at, meeting_url=str(request.meeting_url),
+                meeting_url=str(request.meeting_url),
                 instructions=request.instructions,
             )
         except DuplicateKeyError:
             raise ConflictException("Interview invitation already exists for this application") from None
         sent_at = datetime.now(timezone.utc)
-        if request.scheduled_at <= sent_at or request.scheduled_at >= sent_at + WINDOW:
-            await self.repo.remove_pending(pending["_id"])
-            raise ConflictException("Interview start must still fall within the 24-hour window")
         try:
             await send_interview_invitation(
                 email=candidate["email"], organization_name=org["name"],
-                job_title=app["job_title"], scheduled_at=request.scheduled_at.isoformat(),
+                job_title=app["job_title"], available_at=sent_at.isoformat(),
                 meeting_url=str(request.meeting_url),
                 expires_at=(sent_at + WINDOW).isoformat(),
             )
@@ -118,7 +110,7 @@ class InterviewService:
                                 target_id=activated["_id"], tenant_id=tenant_id)
         await NotificationService(self.db).publish(
             app["candidate_id"], "interview_invitation", "Interview invitation",
-            "An interview has been scheduled. Open My Interviews to see its time and 24-hour deadline.",
+            "You can start your interview now. Open My Interviews to attend within 24 hours.",
             "interview", activated["_id"],
             event_key="interview_invitation:" + str(activated["_id"]),
             tenant_id=tenant_id,
@@ -147,8 +139,6 @@ class InterviewService:
         if doc["status"] != "invited":
             raise ConflictException("Interview cannot be checked into")
         now = datetime.now(timezone.utc)
-        if now < self.utc(doc["scheduled_at"]):
-            raise ConflictException("Interview has not started")
         if now >= self.utc(doc["expires_at"]):
             await self.repo.mark_missed(interview_id, now)
             raise ConflictException("24-hour interview window has expired")

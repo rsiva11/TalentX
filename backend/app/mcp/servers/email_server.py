@@ -112,14 +112,15 @@ async def send_password_reset(email: str, token: str, expires_minutes: int) -> s
 @mcp.tool()
 async def send_interview_invitation(
     email: str, organization_name: str, job_title: str,
-    scheduled_at: str, meeting_url: str, expires_at: str,
+    available_at: str, meeting_url: str, expires_at: str,
 ) -> str:
     """Notify a shortlisted candidate of a one-day recruitment interview window."""
 
-    starts = datetime.fromisoformat(scheduled_at)
+    starts = datetime.fromisoformat(available_at)
     ends = datetime.fromisoformat(expires_at)
     parsed = urlparse(meeting_url)
     if (starts.tzinfo is None or ends.tzinfo is None or
+            not (ends > starts and (ends - starts).total_seconds() == 86400) or
             parsed.scheme not in {"https", "http"} or not parsed.netloc):
         raise ValueError("Invalid interview invitation")
     if len(organization_name) > 160 or len(job_title) > 160 or len(meeting_url) > 2048:
@@ -127,12 +128,12 @@ async def send_interview_invitation(
     return await _send_email(
         email, "TalentX - Interview invitation",
         f"{organization_name} has invited you to interview for {job_title}.\n\n"
-        f"Scheduled start: {scheduled_at}\n"
+        f"Interview available from: {available_at}\n"
         f"Interview link: {meeting_url}\n"
         f"Attend before: {expires_at} (24 hours after invitation).\n\n"
         f"Candidate portal: {get_settings().email_public_base_url.rstrip('/')}/candidate/interviews\n"
-        "Open TalentX, view your interview, and check in when your interview starts.\n"
-        "If you need an alternative slot, contact the recruiter before the deadline.\n",
+        "Open TalentX and start your interview at any time before the deadline.\n"
+        "No appointment or scheduled start time is required.\n",
         report_outcome=True,
     )
 

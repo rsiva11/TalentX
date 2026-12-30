@@ -41,8 +41,11 @@ Base: /api/v1/organizations/{tenant_id}/recruitment-emails
 Kinds: assessment_invitation (published assessment ID), application_status
 (no resource ID), offer_letter (approved hiring recommendation ID),
 interview_reminder (active original interview ID). The existing HR interview
-scheduling endpoint sends the original invitation synchronously and remains
-separate to preserve its 24-hour lifecycle.
+invitation endpoint sends the original invitation synchronously and remains
+separate to preserve its 24-hour lifecycle. The recruiter supplies an application ID,
+meeting URL and optional instructions, but no scheduled time. The candidate can
+check in immediately after the invitation is accepted and until the 24-hour
+expiry recorded on the interview.
 
 ## Delivery state and incident response
 draft -> pending_admin (offer only) -> queued -> sending -> submitting ->

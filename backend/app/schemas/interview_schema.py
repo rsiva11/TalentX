@@ -1,8 +1,8 @@
 """Recruitment interview invitations, candidate check-in and HR feedback contracts.""" 
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import StrEnum
 
-from pydantic import Field, HttpUrl, field_validator
+from pydantic import Field, HttpUrl
 
 from app.schemas.common_schema import BaseRequest, BaseResponse, ObjectIdString
 
@@ -18,16 +18,8 @@ class InterviewStatus(StrEnum):
 
 class InterviewScheduleRequest(BaseRequest):
     application_id: ObjectIdString
-    scheduled_at: datetime
     meeting_url: HttpUrl
     instructions: str = Field(default="", max_length=2000)
-
-    @field_validator("scheduled_at")
-    @classmethod
-    def require_timezone(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError("Interview time must include a timezone")
-        return value.astimezone(timezone.utc)
 
 
 class InterviewFeedbackRequest(BaseRequest):

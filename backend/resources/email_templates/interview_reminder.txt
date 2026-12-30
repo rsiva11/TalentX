@@ -1,8 +1,8 @@
 Reminder from {{ organization }} about your interview for {{ job }}.
 
-Scheduled start (UTC): {{ scheduled }}
+Available from (UTC): {{ available }}
 Invitation deadline (UTC): {{ expires }}
 
-Sign in to your candidate interview portal to view the original invitation: {{ portal }}/candidate/interviews
+Start your interview at any time before the deadline: {{ portal }}/candidate/interviews
 
-This reminder does not extend or replace the original interview invitation.
+No scheduled time is required. This reminder does not extend the 24-hour window.

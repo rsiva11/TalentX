@@ -43,9 +43,9 @@ async def snapshot(repo, settings, tenant, application_id, kind, resource_id, of
         rec = await repo.resource(CollectionName.INTERVIEWS.value, tenant, resource_id)
         if (not rec or rec["application_id"] != application_id or rec["candidate_id"] != app["candidate_id"]
                 or rec["status"] != "invited" or not rec.get("expires_at")
-                or utc(rec["expires_at"]) <= now() or utc(rec["scheduled_at"]) <= now()):
+                or utc(rec["expires_at"]) <= now() or not rec.get("sent_at")):
             raise ConflictException("No upcoming, active interview invitation")
-        context["scheduled"] = utc(rec["scheduled_at"]).isoformat()
+        context["available"] = utc(rec["sent_at"]).isoformat()
         context["expires"] = utc(rec["expires_at"]).isoformat()
     else:
         raise ConflictException("Unsupported recruitment email")

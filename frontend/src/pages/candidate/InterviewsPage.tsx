@@ -18,10 +18,9 @@ function InterviewCard({ interview, token, onUpdated }: {
     return () => window.clearInterval(timer);
   }, []);
 
-  const scheduled = Date.parse(interview.scheduled_at);
   const deadline = Date.parse(interview.expires_at);
   const expired = now >= deadline;
-  const actionable = interview.status === 'invited' && !expired && now >= scheduled;
+  const actionable = interview.status === 'invited' && !expired;
   const secondsLeft = Math.max(0, Math.ceil((deadline - now) / 1000));
   const hours = Math.floor(secondsLeft / 3600);
   const minutes = Math.floor((secondsLeft % 3600) / 60);
@@ -55,8 +54,7 @@ function InterviewCard({ interview, token, onUpdated }: {
         <span className={'interview-status ' + state}>{state.replace('_', ' ')}</span>
       </div>
       <dl>
-        <div><dt>Scheduled</dt><dd>{localTime(interview.scheduled_at)}</dd></div>
-        <div><dt>Invitation sent</dt><dd>{localTime(interview.sent_at)}</dd></div>
+        <div><dt>Available from</dt><dd>{interview.sent_at ? localTime(interview.sent_at) : "Pending invitation"}</dd></div>
         <div><dt>Attendance deadline</dt><dd>{localTime(interview.expires_at)}</dd></div>
       </dl>
       {state === 'invited' && (
@@ -67,7 +65,7 @@ function InterviewCard({ interview, token, onUpdated }: {
       )}
       {interview.instructions && <p className="instructions">{interview.instructions}</p>}
       <div className="interview-actions">
-        {safeMeeting && !expired && state === 'invited' && now >= scheduled && (
+        {safeMeeting && actionable && (
           <a className="action-link" href={safeMeeting} target="_blank"
              rel="noopener noreferrer">Join interview</a>
         )}
@@ -76,8 +74,6 @@ function InterviewCard({ interview, token, onUpdated }: {
             {pending ? 'Checking in…' : 'Confirm attendance'}
           </button>
         )}
-        {state === 'invited' && now < scheduled &&
-          <span>Join and check-in will be available at the scheduled time.</span>}
         {state === 'checked_in' && <span>Attendance recorded. HR will confirm completion.</span>}
         {state === 'completed' && <span>Interview completed.</span>}
         {state === 'missed' && <span>The 24-hour interview window has ended.</span>}
@@ -119,7 +115,7 @@ export default function InterviewsPage({ accessToken }: Props) {
       <div className="page-heading">
         <div><p className="eyebrow">TalentX candidate portal</p>
           <h1>My Interviews</h1>
-          <p>Invitations sent by HR appear here and are also emailed to you.</p>
+          <p>When invited by HR, you can start anytime within 24 hours.</p>
         </div>
         <button type="button" className="secondary" onClick={() => void load(offset)}
                 disabled={loading}>Refresh</button>
@@ -128,8 +124,8 @@ export default function InterviewsPage({ accessToken }: Props) {
       {error && <p role="alert" className="error">{error}</p>}
       {!loading && !error && items.length === 0 && (
         <div className="empty-state">
-          <h2>No interviews scheduled</h2>
-          <p>When a recruiter invites you, the interview will appear on this page.</p>
+          <h2>No interview invitations</h2>
+          <p>When a recruiter invites you, you can attend within the following 24 hours.</p>
         </div>
       )}
       {!loading && <div className="interview-list">

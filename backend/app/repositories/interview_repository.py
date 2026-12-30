@@ -22,13 +22,13 @@ class InterviewRepository:
         })
 
     async def create_pending(self, *, application: dict, recruiter_id: ObjectId,
-                             scheduled_at: datetime, meeting_url: str,
+                             meeting_url: str,
                              instructions: str) -> dict:
         now = datetime.now(timezone.utc)
         doc = {
             "tenant_id": application["tenant_id"], "application_id": application["_id"],
             "job_id": application["job_id"], "candidate_id": application["candidate_id"],
-            "scheduled_by": recruiter_id, "scheduled_at": scheduled_at,
+            "scheduled_by": recruiter_id,
             "meeting_url": meeting_url, "instructions": instructions,
             "status": "pending_delivery", "sent_at": None, "expires_at": None,
             "created_at": now, "updated_at": now,
@@ -69,7 +69,7 @@ class InterviewRepository:
         selector = {"candidate_id": candidate_id, "status": {"$nin": ["pending_delivery", "delivery_unknown"]}}
         total = await self.collection.count_documents(selector)
         docs = await self.collection.find(selector).sort(
-            [("scheduled_at", -1), ("_id", -1)]
+            [("sent_at", -1), ("_id", -1)]
         ).skip(offset).limit(limit).to_list(length=limit)
         return docs, total
 
@@ -93,7 +93,7 @@ class InterviewRepository:
                        now: datetime) -> dict | None:
         return await self.collection.find_one_and_update(
             {"_id": interview_id, "candidate_id": candidate_id,
-             "status": "invited", "scheduled_at": {"$lte": now},
+             "status": "invited", "sent_at": {"$lte": now},
              "expires_at": {"$gt": now}},
             {"$set": {"status": "checked_in", "checked_in_at": now, "updated_at": now}},
             return_document=ReturnDocument.AFTER,

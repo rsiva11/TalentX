@@ -487,6 +487,19 @@ async def recruitment_email_indexes(database: AsyncDatabase) -> None:
                               name="ix_recruitment_email_lease")
 
 
+async def interview_on_demand_indexes(database: AsyncDatabase) -> None:
+    """Index self-paced interview windows; retain legacy scheduled indexes for old records."""
+    interviews = database[CollectionName.INTERVIEWS.value]
+    await interviews.create_index(
+        [("candidate_id", 1), ("sent_at", -1), ("_id", -1)],
+        name="ix_interview_candidate_invited_recent",
+    )
+    await interviews.create_index(
+        [("tenant_id", 1), ("sent_at", -1), ("_id", -1)],
+        name="ix_interview_tenant_invited_recent",
+    )
+
+
 # ============================================================
 # MIGRATION REGISTRY
 # All migration functions must be defined above this registry.
@@ -525,6 +538,7 @@ MIGRATIONS: tuple[
     ("0020_routed_support_indexes", routed_support_indexes),
     ("0021_audit_log_nullable_tenant", audit_log_nullable_tenant),
     ("0022_recruitment_email_indexes", recruitment_email_indexes),
+    ("0023_interview_on_demand_indexes", interview_on_demand_indexes),
 )
 
 

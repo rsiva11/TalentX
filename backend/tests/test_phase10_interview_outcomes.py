@@ -13,8 +13,8 @@ class InvitationOutcomeTests(unittest.IsolatedAsyncioTestCase):
     @patch("app.services.email_service.call_email_tool", new_callable=AsyncMock)
     async def test_submission_outcomes(self, call, settings):
         args = {"email": "candidate@example.com", "organization_name": "Test",
-                "job_title": "Developer", "scheduled_at": "2027-01-01T09:00:00+00:00",
-                "meeting_url": "https://example.com", "expires_at": "2027-01-01T10:00:00+00:00"}
+                "job_title": "Developer", "available_at": "2027-01-01T09:00:00+00:00",
+                "meeting_url": "https://example.com", "expires_at": "2027-01-02T09:00:00+00:00"}
         call.return_value = "sent"
         await send_interview_invitation(**args)
         call.return_value = "failed"
