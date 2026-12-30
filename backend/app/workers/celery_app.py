@@ -2,6 +2,7 @@
 from celery import Celery
 
 from app.core.config import get_settings
+from app.workers.scheduler import BEAT_SCHEDULE
 from app.workers.queue_config import DEFAULT_QUEUE, QUEUES, TASK_ROUTES
 
 settings = get_settings()
@@ -10,10 +11,11 @@ celery_app = Celery(
     "talentx",
     broker=settings.celery_broker_url.get_secret_value(),
     backend=settings.celery_result_backend.get_secret_value(),
-    include=["app.workers.tasks.system_tasks"],
+    include=["app.workers.tasks.system_tasks", "app.workers.tasks.email_tasks"],
 )
 
 celery_app.conf.update(
+    beat_schedule=BEAT_SCHEDULE if settings.recruitment_email_enabled else {},
     task_default_queue=DEFAULT_QUEUE,
     task_default_routing_key=DEFAULT_QUEUE,
     task_queues=QUEUES,
