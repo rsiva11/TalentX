@@ -60,6 +60,17 @@ services:
     volumes:
       - ./app:/app/app
 
+  beat:
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: DEBUG
+      MONGODB_URI: mongodb://mongo:27017
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+
   inference:
     environment:
       APP_ENV: development

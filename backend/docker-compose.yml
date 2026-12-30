@@ -74,6 +74,26 @@ services:
     networks:
       - talentx_network
 
+  # Run exactly one Beat instance for the durable recruitment email outbox.
+  beat:
+    profiles: ["application"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - talentx_network
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/talentx-email-beat"]
+
   inference:
     profiles: ["application"]
 

@@ -33,6 +33,12 @@ services:
       - --loglevel=INFO
       - --concurrency=2
 
+  beat:
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+
   inference:
     environment:
       APP_ENV: production

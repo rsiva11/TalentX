@@ -1,8 +1,7 @@
 """Central Celery queue definitions.
  
-The single baseline queue is deliberately consumed by the existing worker
-command without additional -Q flags. Add dedicated queues with matching
-worker deployments when domain workflows are implemented.
+The existing worker subscribes to all configured queues. The notification
+queue carries only tenant and message identifiers.
 """
 from kombu import Queue
 
