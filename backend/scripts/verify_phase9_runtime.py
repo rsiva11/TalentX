@@ -4,8 +4,8 @@ Examples (from backend/):
     python scripts/verify_phase9_runtime.py
     python scripts/verify_phase9_runtime.py --check-chromadb --check-inference
 
-The default check uses ONLY an isolated, randomly named MongoDB database and
-deletes it afterward. It does not read or modify tenant/application records.
+The default check uses isolated, randomly named MongoDB collections inside the
+configured application database, deleting only those collections afterward. It does not read or modify tenant/application records.
 Inference and Chroma checks run existing local hardware-specific smoke scripts.
 Passing here does not certify actual tenant records or all twelve live agents.
 """
@@ -31,20 +31,27 @@ from app.orchestration.workflows.recruitment_graph import build_recruitment_grap
 async def verify_mongo_checkpoint() -> None:
     settings = get_settings()
     uri = settings.mongodb_uri.get_secret_value()
-    database = "talentx_phase9_smoke_" + uuid4().hex
+    # Atlas database users may be scoped to only MONGODB_DATABASE.
+    # Restrict smoke-test writes to unique collections within that database.
+    prefix = "phase9_smoke_" + uuid4().hex + "_"
+    checkpoints = prefix + "checkpoints"
+    writes = prefix + "checkpoint_writes"
     client = MongoClient(
         uri, serverSelectionTimeoutMS=settings.mongodb_timeout_ms,
         connectTimeoutMS=settings.mongodb_timeout_ms,
     )
-    created = False
     try:
         client.admin.command("ping")
+        saver_options = {
+            "db_name": settings.mongodb_database,
+            "checkpoint_collection_name": checkpoints,
+            "writes_collection_name": writes,
+        }
         graph = build_recruitment_graph(
-            checkpointer=MongoDBSaver(client, db_name=database),
+            checkpointer=MongoDBSaver(client, **saver_options),
         )
         thread = str(uuid4())
         config = {"configurable": {"thread_id": thread}}
-        created = True
         paused = await graph.ainvoke({
             "evidence": {
                 "application_id": str(uuid4()), "job_id": str(uuid4()),
@@ -54,7 +61,7 @@ async def verify_mongo_checkpoint() -> None:
         assert paused["report"]["advisory_only"] is True
         assert (await graph.aget_state(config)).next == ("human_review",)
         reloaded = build_recruitment_graph(
-            checkpointer=MongoDBSaver(client, db_name=database),
+            checkpointer=MongoDBSaver(client, **saver_options),
         )
         assert (await reloaded.aget_state(config)).next == ("human_review",)
         outcome = await reloaded.ainvoke(Command(resume={
@@ -65,8 +72,11 @@ async def verify_mongo_checkpoint() -> None:
         assert (await reloaded.aget_state(config)).next == ()
     finally:
         try:
-            if created:
-                client.drop_database(database)
+            # Never drop the application's database or shared checkpoint collections.
+            # Attempt cleanup even if saver construction or graph execution fails.
+            database = client[settings.mongodb_database]
+            database.drop_collection(checkpoints)
+            database.drop_collection(writes)
         finally:
             client.close()
 
