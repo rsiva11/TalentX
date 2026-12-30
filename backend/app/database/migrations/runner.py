@@ -476,6 +476,17 @@ async def audit_log_nullable_tenant(
     )
 
 
+async def recruitment_email_indexes(database: AsyncDatabase) -> None:
+    await initialize_collections(database)
+    emails = database[CollectionName.RECRUITMENT_EMAILS.value]
+    await emails.create_index([("tenant_id", 1), ("created_at", -1), ("_id", -1)],
+                              name="ix_recruitment_email_history")
+    await emails.create_index([("status", 1), ("next_attempt_at", 1)],
+                              name="ix_recruitment_email_due")
+    await emails.create_index([("status", 1), ("lease_until", 1)],
+                              name="ix_recruitment_email_lease")
+
+
 # ============================================================
 # MIGRATION REGISTRY
 # All migration functions must be defined above this registry.
@@ -513,6 +524,7 @@ MIGRATIONS: tuple[
     ("0019_notification_indexes", notification_indexes),
     ("0020_routed_support_indexes", routed_support_indexes),
     ("0021_audit_log_nullable_tenant", audit_log_nullable_tenant),
+    ("0022_recruitment_email_indexes", recruitment_email_indexes),
 )
 
 

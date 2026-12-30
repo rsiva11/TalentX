@@ -28,6 +28,7 @@ class CollectionName(StrEnum):
     CONVERSATIONS = "conversations"
     MESSAGES = "messages"
     NOTIFICATIONS = "notifications"
+    RECRUITMENT_EMAILS = "recruitment_emails"
     WORKFLOWS = "workflows"
     SESSIONS = "sessions"
     PASSWORD_RESETS = "password_resets"

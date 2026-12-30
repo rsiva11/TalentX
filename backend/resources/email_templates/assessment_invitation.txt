@@ -1,0 +1,5 @@
+{{ organization }} invites you to complete the assessment "{{ assessment }}" for {{ job }}.
+
+Sign in to TalentX to open your application and view the assessment: {{ portal }}
+
+Please contact your recruiter with any questions.

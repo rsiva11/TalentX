@@ -3,6 +3,7 @@ from datetime import datetime
 from urllib.parse import quote, urlparse
 
 from app.mcp.smtp_transport import send_message
+from app.mcp.recruitment_submission import submit_approved
 from mcp.server.fastmcp import FastMCP
 
 from app.core.config import get_settings
@@ -129,6 +130,12 @@ async def send_interview_invitation(
         "Open TalentX, view your interview, and check in when your interview starts.\n"
         "If you need an alternative slot, contact the recruiter before the deadline.\n",
     )
+
+
+@mcp.tool()
+async def submit_approved_recruitment_email(tenant_id: str, email_id: str, lease: str) -> str:
+    """Submit one persisted, approved and claimed recruitment communication."""
+    return await submit_approved(tenant_id, email_id, lease)
 
 
 if __name__ == "__main__":

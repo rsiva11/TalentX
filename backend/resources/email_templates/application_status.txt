@@ -1,0 +1,7 @@
+There is an update to your application for {{ job }} at {{ organization }}.
+
+Current application status: {{ status }}
+
+Sign in to TalentX for details: {{ portal }}
+
+This message contains no assessment scores or internal evaluation notes.

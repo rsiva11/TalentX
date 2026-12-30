@@ -1,17 +1,18 @@
 """Internal, allowlisted stdio MCP client. No model-controlled tool names."""
+import os
 import sys
 from datetime import timedelta
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
 EMAIL_TOOLS = frozenset({
     "send_candidate_verification_code", "send_hr_invitation",
     "send_company_admin_invitation", "send_organization_rejection",
     "send_supporter_invitation", "send_password_reset",
-    "send_interview_invitation",
+    "send_interview_invitation", "submit_approved_recruitment_email",
 })
 
 
@@ -23,6 +24,8 @@ async def call_email_tool(name: str, arguments: dict) -> str:
         raise ValueError("Email tool not allowed")
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "app.mcp.servers.email_server"],
+        env={key: value for key, value in os.environ.items()
+             if key.lower() in Settings.model_fields},
     )
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:

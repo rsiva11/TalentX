@@ -403,6 +403,8 @@ class Settings(BaseSettings):
 
     smtp_use_tls: bool = True
 
+    recruitment_email_enabled: bool = False
+
     email_public_base_url: str = "http://localhost:5173"
 
     # ==============================================
@@ -660,6 +662,8 @@ class Settings(BaseSettings):
                 or public_url.username or public_url.password or public_url.query
                 or public_url.fragment or public_url.path not in {"", "/"}):
             raise ValueError("EMAIL_PUBLIC_BASE_URL must be an HTTP(S) origin")
+        if self.recruitment_email_enabled and not self.mcp_email_enabled:
+            raise ValueError("Recruitment email requires MCP email")
         if self.mcp_email_enabled:
             if not self.smtp_use_tls:
                 raise ValueError("Authenticated SMTP requires STARTTLS")

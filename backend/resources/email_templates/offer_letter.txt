@@ -1,0 +1,5 @@
+Offer communication from {{ organization }} regarding {{ job }}:
+
+{{ offer_text }}
+
+For questions or to confirm the terms, contact the recruiter through your established recruitment channel.
