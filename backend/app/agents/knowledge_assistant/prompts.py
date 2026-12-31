@@ -2,6 +2,7 @@
 import json
 
 from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
+from app.security.pii_protection import redact_text
 
 PROMPT_VERSION = "admin-knowledge-rag-v1"
 
@@ -20,6 +21,6 @@ def answer_prompt(question: str, sources: list[dict]) -> str:
         "verified knowledge to answer this question.' "
         "Otherwise return supported=true and a brief factual answer. "
         "Do not invent citations or URLs. Output strictly the required JSON schema. "
-        "Question: " + json.dumps(question) +
+        "Question: " + json.dumps(redact_text(question)) +
         " References JSON: " + json.dumps(evidence, ensure_ascii=False)
     )

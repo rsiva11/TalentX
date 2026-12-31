@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.guardrails.guardrail_engine import enforce_input_guardrails
 from app.guardrails.input.prompt_injection_guard import reject_role_markers
 from app.guardrails.output.text_guard import sanitize_generated_text
+from app.guardrails.output.pii_output_guard import require_minimized_output
 from app.inference.contracts import Complexity, GenerationResult, InferenceUnavailable, InvalidModelOutput
 from app.inference.fallback_manager import fallback_for
 from app.inference.model_router import ModelRouter
@@ -34,6 +35,14 @@ class InferenceGateway:
         }
 
     async def generate(
+        self, prompt: str, *, complexity: Complexity | None = None,
+        max_new_tokens: int | None = None,
+    ) -> GenerationResult:
+        result = await self._generate(prompt, complexity=complexity, max_new_tokens=max_new_tokens)
+        require_minimized_output(result.text)
+        return result
+
+    async def _generate(
         self, prompt: str, *, complexity: Complexity | None = None,
         max_new_tokens: int | None = None,
     ) -> GenerationResult:
@@ -101,5 +110,7 @@ class InferenceGateway:
     ) -> tuple[T, GenerationResult]:
         enforce_input_guardrails(prompt, max_chars=self.manager.settings.inference_max_input_chars)
         constrained = prompt + "\n\n" + json_instruction(schema)
-        result = await self.generate(constrained, complexity=complexity)
-        return parse_json_response(result.text, schema), result
+        result = await self._generate(constrained, complexity=complexity)
+        parsed = parse_json_response(result.text, schema)
+        require_minimized_output(parsed.model_dump(mode="json"))
+        return parsed, result

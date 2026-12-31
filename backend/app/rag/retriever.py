@@ -7,12 +7,13 @@ from app.guardrails.retrieval.citation_guard import MAX_EVIDENCE, bounded_eviden
 from app.guardrails.retrieval.document_access_guard import canonical_evidence, valid_hit
 from app.guardrails.retrieval.retrieval_scope_guard import validate_query
 from app.rag.ingestion import PLATFORM_KB_SCOPE
+from app.security.pii_protection import contains_pii, redact_text
 
 
 async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
     validate_query(PLATFORM_KB_SCOPE, question, limit, max_chars=1000, max_results=MAX_EVIDENCE)
     inspect_untrusted_text(question)
-    hits = await vectors.query(PLATFORM_KB_SCOPE, question, limit=limit)
+    hits = await vectors.query(PLATFORM_KB_SCOPE, redact_text(question), limit=limit)
     if not isinstance(hits, list) or len(hits) > limit:
         return []
     valid = [hit for hit in hits if valid_hit(hit)]
@@ -27,7 +28,8 @@ async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
         if key in seen:
             continue
         item = canonical_evidence(hit, ready.get(hit["source_id"]))
-        if item is not None and safe_evidence(item):
+        if (item is not None and safe_evidence(item)
+                and not contains_pii(item["title"]) and not contains_pii(item["text"])):
             seen.add(key)
             evidence.append(item)
     return bounded_evidence(evidence)

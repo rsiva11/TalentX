@@ -2,6 +2,7 @@
 import json
 
 from app.guardrails.input.prompt_injection_guard import inspect_fields
+from app.security.pii_protection import redact_fields
 
 PROMPT_VERSION = "mcq-draft-v1"
 
@@ -21,5 +22,5 @@ def question_prompt(job: dict, count: int, difficulty: str) -> str:
         "a factual explanation. Avoid ambiguous, trick or discriminatory questions. "
         "Do not ask about age, health, family, gender, religion, ethnicity or other "
         "personal traits. Return valid JSON only. Job data: "
-        + json.dumps(specification, ensure_ascii=False)
+        + json.dumps(redact_fields(specification), ensure_ascii=False)
     )

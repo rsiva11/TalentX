@@ -2,6 +2,7 @@
 import asyncio
 from app.core.config import get_settings
 from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
+from app.guardrails.input.pii_input_guard import require_minimized_text
 from app.rag.chunking import chunks
 
 PLATFORM_KB_SCOPE = "000000000000000000000080"
@@ -9,6 +10,8 @@ PLATFORM_KB_SCOPE = "000000000000000000000080"
 async def ingest_knowledge(repo, vectors, actor_id, title: str, content: str):
     inspect_untrusted_text(title)
     inspect_untrusted_text(content)
+    require_minimized_text(title)
+    require_minimized_text(content)
     settings = get_settings()
     tokenizer, window = await asyncio.to_thread(
         vectors.embeddings.tokenizer_and_window,

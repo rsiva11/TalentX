@@ -3,6 +3,7 @@ from dataclasses import asdict
 
 from app.core.exceptions import BadRequestException, ServiceUnavailableException
 from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
+from app.guardrails.input.pii_input_guard import minimize_prompt_text
 from app.inference.contracts import InferenceUnavailable, InvalidModelOutput
 from app.inference.gateway import InferenceGateway
 from app.inference.model_manager import get_model_manager
@@ -37,7 +38,7 @@ class InferenceService:
         try:
             inspect_untrusted_text(body.prompt)
             result = await InferenceGateway(self.manager).generate(
-                body.prompt, complexity=body.complexity, max_new_tokens=body.max_new_tokens,
+                minimize_prompt_text(body.prompt), complexity=body.complexity, max_new_tokens=body.max_new_tokens,
             )
             return GenerationOutput(**asdict(result))
         except (InferenceUnavailable, InvalidModelOutput, TimeoutError) as exc:
@@ -50,7 +51,7 @@ class InferenceService:
         try:
             inspect_untrusted_text(body.prompt)
             output, _ = await InferenceGateway(self.manager).generate_json(
-                body.prompt, JSONExampleOutput,
+                minimize_prompt_text(body.prompt), JSONExampleOutput,
             )
             return output
         except (InferenceUnavailable, TimeoutError) as exc:
