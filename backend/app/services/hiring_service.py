@@ -3,7 +3,10 @@ from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from app.guardrails.output.bias_guard import require_job_related_reason
+from app.guardrails.recruitment.human_approval_guard import (
+    require_independent_reviewer, require_bound_interview, require_reason,
+)
+from app.security.candidate_access import require_candidate
 from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException, UnauthorizedException
 from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.hiring_repository import HiringRepository
@@ -12,7 +15,6 @@ from app.schemas.hiring_schema import (
     HiringCandidateResponse, HiringDecisionRequest, HiringQueueResponse,
     HiringRecommendationRequest, HiringReviewResponse, HiringStatus,
 )
-from app.security.jwt_manager import decode_access_token
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
 from app.services.notification_service import NotificationService
@@ -43,7 +45,8 @@ class HiringService:
         interview = await self.repo.completed_interview(tenant_id, app["_id"])
         if interview is None:
             raise ConflictException("Completed interview with proceed recommendation required")
-        require_job_related_reason(body.justification)
+        require_bound_interview(app, interview)
+        require_reason(body.justification)
         try:
             record = await self.repo.recommend(app, interview, actor.user_id, body.justification)
         except DuplicateKeyError:
@@ -86,13 +89,18 @@ class HiringService:
         existing = await self.repo.get(tenant_id, hiring_id)
         if existing is None:
             raise NotFoundException("Hiring recommendation not found")
+        require_independent_reviewer(existing, actor.user_id)
         application = await self.repo.application(tenant_id, existing["application_id"])
         if application is None or application.get("status") != "shortlisted":
             raise ConflictException("Application is no longer eligible for hiring approval")
-        require_job_related_reason(body.reason)
-        require_job_related_reason(existing.get("justification", ""))
+        if any(existing.get(key) != application.get(key) for key in ("tenant_id", "job_id", "candidate_id")):
+            raise ConflictException("Hiring evidence no longer matches application")
+        interview = await self.repo.interview(tenant_id, existing["interview_id"])
+        require_bound_interview(application, interview)
+        require_reason(body.reason)
+        require_reason(existing.get("justification"))
         updated = await self.repo.decide(
-            tenant_id, hiring_id, actor.user_id, body.decision.value, body.reason,
+            tenant_id, hiring_id, actor.user_id, body.decision.value, body.reason, expected=existing,
         )
         if updated is None:
             raise ConflictException("Recommendation already decided or changed")
@@ -111,12 +119,7 @@ class HiringService:
 
     async def candidate_decision(self, token: str,
                                  application_id: ObjectId) -> HiringCandidateResponse:
-        user_id = decode_access_token(token)
-        user = await self.users.by_id(user_id)
-        if user is None or user.get("is_active") is not True:
-            raise UnauthorizedException()
-        if user.get("account_type") != "candidate" or user.get("email_verified") is not True:
-            raise ForbiddenException("Candidate account required")
+        user_id = await require_candidate(token, self.users)
         result = await self.repo.candidate_decision(user_id, application_id)
         if result is None:
             raise NotFoundException("No final hiring decision available")

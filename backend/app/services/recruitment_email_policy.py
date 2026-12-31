@@ -3,6 +3,7 @@ from datetime import timezone
 
 from app.core.exceptions import ConflictException, NotFoundException
 from app.database.collections import CollectionName
+from app.guardrails.recruitment.human_approval_guard import require_final_approval
 from app.mcp.email_templates import render
 from app.mcp.smtp_transport import address
 from app.repositories.recruitment_email_repository import now
@@ -36,6 +37,9 @@ async def snapshot(repo, settings, tenant, application_id, kind, resource_id, of
         rec = await repo.resource(CollectionName.HIRING.value, tenant, resource_id)
         if not rec or rec["application_id"] != application_id or rec["candidate_id"] != app["candidate_id"] or rec["status"] != "approved" or not rec.get("decided_by") or not offer_text:
             raise ConflictException("Company-approved hiring decision and human offer text required")
+        require_final_approval(rec)
+        if rec.get("job_id") != app.get("job_id"):
+            raise ConflictException("Hiring decision does not match job")
         if app["status"] != "shortlisted":
             raise ConflictException("Application no longer eligible for offer")
         context["offer_text"] = offer_text

@@ -26,6 +26,9 @@ class HiringRepository:
             "feedback.recommendation": "proceed",
         })
 
+    async def interview(self, tenant_id, interview_id):
+        return await self.interviews.find_one({"_id": interview_id, "tenant_id": tenant_id})
+
     async def recommend(self, application: dict, interview: dict,
                         reviewer_id: ObjectId, justification: str) -> dict:
         now = datetime.now(timezone.utc)
@@ -60,11 +63,16 @@ class HiringRepository:
 
     async def decide(self, tenant_id: ObjectId, hiring_id: ObjectId,
                      admin_id: ObjectId, decision: str,
-                     reason: str) -> dict | None:
+                     reason: str, *, expected: dict) -> dict | None:
+        if decision not in {"approved", "declined"}:
+            raise ValueError("Invalid final decision")
         now = datetime.now(timezone.utc)
         return await self.collection.find_one_and_update(
             {"_id": hiring_id, "tenant_id": tenant_id, "status": "pending_approval",
-             "recommended_by": {"$ne": admin_id}},
+             "recommended_by": {"$eq": expected["recommended_by"], "$ne": admin_id},
+             "application_id": expected["application_id"], "candidate_id": expected["candidate_id"],
+             "job_id": expected["job_id"], "interview_id": expected["interview_id"],
+             "justification": expected["justification"]},
             {"$set": {
                 "status": decision, "decided_by": admin_id, "decided_at": now,
                 "decision_reason": reason, "updated_at": now,

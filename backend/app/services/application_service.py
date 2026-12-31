@@ -10,6 +10,7 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.application_schema import (ApplicationResponse, ApplicationSubmit, MyApplicationsResponse,
     ApplicationStatus, ApplicationStatusChange)
 from app.security.candidate_access import require_candidate
+from app.guardrails.recruitment.human_approval_guard import require_reason
 from app.security.tenant_context import resolve_tenant_context
 from app.security.rbac import Permission, OrganizationRole
 from app.services.notification_service import NotificationService
@@ -100,8 +101,11 @@ class ApplicationService:
         prior = ApplicationStatus(doc["status"])
         if body.status not in allowed[prior]:
             raise ConflictException("Invalid application status transition")
+        if body.status == ApplicationStatus.REJECTED:
+            require_reason(body.reason)
         updated = await self.repository.change_status(
             tenant_id, application_id, prior.value, body.status.value,
+            actor_id=actor.user_id, reason=body.reason,
         )
         if updated is None:
             raise ConflictException("Application status changed; retry")

@@ -27,6 +27,7 @@ class ApplicationStatus(StrEnum):
 
 class ApplicationStatusChange(BaseRequest):
     status: ApplicationStatus
+    reason: str | None = Field(default=None, max_length=3000)
 
 
 class ApplicationStatusEvent(BaseModel):

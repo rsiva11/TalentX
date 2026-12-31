@@ -6,7 +6,8 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo import ReturnDocument
 
 from app.database.collections import CollectionName
-from app.security.candidate_access import candidate_owner_id, candidate_resource_id
+from app.security.candidate_access import candidate_owner_id
+from app.guardrails.recruitment.human_approval_guard import require_reason, candidate_resource_id
  
 
 class ApplicationRepository:
@@ -72,11 +73,15 @@ class ApplicationRepository:
         })
 
     async def change_status(self, tenant_id: ObjectId, application_id: ObjectId,
-                            from_status: str, to_status: str) -> dict | None:
+                            from_status: str, to_status: str, *, actor_id: ObjectId, reason: str | None = None) -> dict | None:
+        if not isinstance(actor_id, ObjectId):
+            raise ValueError("Human actor required")
+        if to_status == "rejected":
+            require_reason(reason)
         now = datetime.now(timezone.utc)
         return await self.collection.find_one_and_update(
             {"_id": application_id, "tenant_id": tenant_id, "status": from_status},
             {"$set": {"status": to_status, "updated_at": now},
-             "$push": {"status_history": {"status": to_status, "changed_at": now}}},
+             "$push": {"status_history": {"status": to_status, "changed_at": now, "changed_by": actor_id, "reason": reason}}},
             return_document=ReturnDocument.AFTER,
         )
