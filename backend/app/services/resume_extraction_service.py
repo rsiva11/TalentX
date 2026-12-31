@@ -7,6 +7,7 @@ from docx import Document
 from docx.opc.exceptions import PackageNotFoundError
 
 from app.core.exceptions import BadRequestException
+from app.guardrails.input.document_upload_guard import validate_document
 
 MAX_PAGES = 75
 MAX_TEXT_CHARS = 150_000
@@ -68,6 +69,7 @@ def _extract_docx(data: bytes) -> str:
 
 
 def extract_resume(data: bytes, extension: str) -> str:
+    validate_document(data, extension)
     if extension == "pdf":
         return _extract_pdf(data)
     if extension == "docx":

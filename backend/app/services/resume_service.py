@@ -2,8 +2,6 @@
 import asyncio
 import hashlib
 import io
-import re
-from pathlib import PurePath
 
 from bson import ObjectId
 from fastapi import UploadFile
@@ -11,6 +9,7 @@ from gridfs import AsyncGridFSBucket, NoFile
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.config import get_settings
+from app.guardrails.input.document_upload_guard import MAX_DOCUMENT_BYTES, validate_filename
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException
 from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.resume_repository import ResumeRepository
@@ -24,7 +23,6 @@ ACCEPTED_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
-SAFE_NAME = re.compile(r"^[^\\/\x00-\x1f\x7f]{1,180}$")
 
 
 class ResumeService:
@@ -47,19 +45,12 @@ class ResumeService:
 
     @staticmethod
     def _filename(filename: str | None, content_type: str | None) -> tuple[str, str]:
-        if not filename or not SAFE_NAME.fullmatch(filename) or filename != PurePath(filename).name:
-            raise BadRequestException("Invalid resume filename")
-        extension = filename.rpartition(".")[2].lower()
-        if extension not in ACCEPTED_TYPES:
-            raise BadRequestException("Resume must be PDF or DOCX")
-        if content_type not in (ACCEPTED_TYPES[extension], "application/octet-stream", None):
-            raise BadRequestException("Resume content type does not match extension")
-        return filename, extension
+        return validate_filename(filename, set(ACCEPTED_TYPES), content_type)
 
     async def upload(self, token: str, file: UploadFile) -> ResumeResponse:
         owner = await self._candidate(token)
         filename, extension = self._filename(file.filename, file.content_type)
-        maximum = get_settings().max_upload_size_mb * 1024 * 1024
+        maximum = min(get_settings().max_upload_size_mb * 1024 * 1024, MAX_DOCUMENT_BYTES)
         content = await file.read(maximum + 1)
         if not content or len(content) > maximum:
             raise BadRequestException("Resume is empty or exceeds maximum upload size")
