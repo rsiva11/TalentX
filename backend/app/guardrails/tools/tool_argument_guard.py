@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from email_validator import EmailNotValidError, validate_email
 
 from app.guardrails.tools.tool_allowlist import SUBMISSION_TOOLS, require_tool
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 _FIELDS = {
     "send_candidate_verification_code": {"email", "otp"},
@@ -30,6 +31,7 @@ _INT_RANGES = {"expires_hours": (48, 48), "expires_minutes": (30, 30),
 
 
 def _fail():
+    record_security_event(SecurityEvent.TOOL_ARGUMENT_REJECTED)
     raise ValueError("MCP_INVALID_ARGUMENTS")
 
 

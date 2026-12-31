@@ -1,4 +1,5 @@
 import logging
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
  
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -26,7 +27,15 @@ def _error(status: int, message: str, code: str, details=None, headers=None) -> 
     )
 
 
+def _record_status(status):
+    event = {401: SecurityEvent.AUTH_REJECTED, 403: SecurityEvent.ACCESS_DENIED,
+             429: SecurityEvent.RATE_LIMITED}.get(status)
+    if event is not None:
+        record_security_event(event)
+
+
 async def talentx_exception_handler(request: Request, exc: TalentXException) -> Response:
+    _record_status(exc.status_code)
     headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
     return _error(exc.status_code, exc.message, exc.code, exc.details, headers)
 
@@ -40,6 +49,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    _record_status(exc.status_code)
     messages = {
         400: "Invalid request", 401: "Authentication required", 403: "Access denied",
         404: "Resource not found", 405: "Method not allowed", 409: "Resource conflict",

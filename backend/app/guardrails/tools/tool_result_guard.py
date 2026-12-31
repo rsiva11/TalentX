@@ -1,5 +1,6 @@
 """Reject unexpected results without leaking raw MCP content."""
 import json
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 from app.guardrails.tools.tool_allowlist import EMAIL_QUERY_TOOLS, SUBMISSION_TOOLS
 from app.schemas.recruitment_email_schema import EmailHistory
@@ -11,10 +12,12 @@ _OUTCOMES = frozenset({"sent", "accepted", "retryable", "failed", "unknown"})
 
 def validate_result(name, value, arguments):
     if not isinstance(value, str) or len(value) > MAX_RESULT_CHARS:
+        record_security_event(SecurityEvent.TOOL_RESULT_REJECTED)
         raise RuntimeError("MCP_RESULT_UNCONFIRMED")
     if name not in EMAIL_QUERY_TOOLS:
         allowed = (_OUTCOMES - {"sent"}) if name in SUBMISSION_TOOLS else _OUTCOMES
         if value not in allowed:
+            record_security_event(SecurityEvent.TOOL_RESULT_REJECTED)
             raise RuntimeError("MCP_RESULT_UNCONFIRMED")
         return value
     try:
@@ -36,4 +39,5 @@ def validate_result(name, value, arguments):
             return output[0]
         return output
     except (ValueError, TypeError, KeyError, IndexError, RecursionError):
+        record_security_event(SecurityEvent.TOOL_RESULT_REJECTED)
         raise RuntimeError("MCP_RESULT_UNCONFIRMED") from None

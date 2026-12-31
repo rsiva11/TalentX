@@ -1,5 +1,6 @@
 """Deny-by-default capability groups for trusted internal call sites."""
 from enum import StrEnum
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 from app.guardrails.tools.tool_allowlist import EMAIL_TOOLS, EMAIL_QUERY_TOOLS, SUBMISSION_TOOLS
 
@@ -21,4 +22,5 @@ _ALLOWED = {
 
 def require_tool_permission(origin, name):
     if not isinstance(origin, ToolOrigin) or name not in _ALLOWED[origin]:
+        record_security_event(SecurityEvent.TOOL_PERMISSION_DENIED)
         raise PermissionError("MCP_TOOL_PERMISSION_DENIED")

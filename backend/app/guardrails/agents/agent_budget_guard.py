@@ -1,6 +1,7 @@
 """Bound JSON-compatible agent state before dispatch and handoff."""
 import json
 import math
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 MAX_PAYLOAD_BYTES = 64 * 1024
 MAX_RESULT_BYTES = 256 * 1024
@@ -10,6 +11,10 @@ MAX_NODES = 12000
 
 class AgentGuardrailViolation(ValueError):
     """Fixed reason only; never include private state."""
+
+    def __init__(self, *args):
+        record_security_event(SecurityEvent.AGENT_REJECTED)
+        super().__init__(*args)
 
 
 def validate_state(value, *, max_bytes=MAX_PAYLOAD_BYTES):

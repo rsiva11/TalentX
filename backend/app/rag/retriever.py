@@ -1,5 +1,6 @@
 """Search only the platform KB and re-check live Mongo passage identity."""
 from bson import ObjectId
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
 from app.guardrails.retrieval.document_injection_guard import safe_evidence
@@ -15,8 +16,11 @@ async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
     inspect_untrusted_text(question)
     hits = await vectors.query(PLATFORM_KB_SCOPE, redact_text(question), limit=limit)
     if not isinstance(hits, list) or len(hits) > limit:
+        record_security_event(SecurityEvent.RETRIEVAL_EXCLUDED)
         return []
     valid = [hit for hit in hits if valid_hit(hit)]
+    if len(valid) != len(hits):
+        record_security_event(SecurityEvent.RETRIEVAL_EXCLUDED)
     if not valid:
         return []
     ids = list({ObjectId(hit["source_id"]) for hit in valid})
@@ -32,4 +36,6 @@ async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
                 and not contains_pii(item["title"]) and not contains_pii(item["text"])):
             seen.add(key)
             evidence.append(item)
+        else:
+            record_security_event(SecurityEvent.RETRIEVAL_EXCLUDED)
     return bounded_evidence(evidence)

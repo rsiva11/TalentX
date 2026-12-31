@@ -1,14 +1,13 @@
 """Assign trusted request correlation IDs without accepting arbitrary client input."""
 import logging
-import re 
 import time
 from uuid import uuid4
+from app.observability.guardrail_metrics import request_correlation
 
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger("talentx.requests")
-_SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
 class RequestIDMiddleware:
@@ -21,10 +20,9 @@ class RequestIDMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        headers = dict(scope.get("headers", []))
-        # Incoming IDs are untrusted: accept only a short safe value.
-        proposed = headers.get(b"x-request-id", b"").decode("ascii", errors="ignore")
-        request_id = proposed if _SAFE_ID.fullmatch(proposed) else uuid4().hex
+        correlation = uuid4()
+        request_id = correlation.hex
+        context_token = request_correlation.set(correlation)
         scope.setdefault("state", {})["request_id"] = request_id
         start = time.monotonic()
         status_code = 500
@@ -40,6 +38,7 @@ class RequestIDMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
+            request_correlation.reset(context_token)
             elapsed_ms = (time.monotonic() - start) * 1000
             logger.info(
                 "request_id=%s method=%s status=%d duration_ms=%.1f",

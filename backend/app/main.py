@@ -59,8 +59,8 @@ def create_app() -> FastAPI:
 
     # The outer middleware supplies request correlation to all responses.
     application.add_middleware(SecurityHeadersMiddleware)
-    application.add_middleware(RequestIDMiddleware)
     application.add_middleware(AuthenticationMiddleware)
+    application.add_middleware(RequestIDMiddleware)
 
     # CORS configuration
 

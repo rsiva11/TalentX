@@ -1,6 +1,7 @@
 """Typed inference contracts; output is advisory, never an automated hiring verdict."""
 from dataclasses import dataclass
 from enum import StrEnum
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 
 class Complexity(StrEnum):
@@ -26,3 +27,7 @@ class InferenceUnavailable(RuntimeError):
 
 class InvalidModelOutput(ValueError):
     """Generated output violates the requested JSON contract."""
+
+    def __init__(self, *args):
+        record_security_event(SecurityEvent.OUTPUT_REJECTED)
+        super().__init__(*args)

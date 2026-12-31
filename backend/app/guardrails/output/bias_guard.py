@@ -1,6 +1,7 @@
 """Limited explicit discriminatory-criterion screening, not a fairness certification."""
 import re
 import unicodedata
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 from app.core.exceptions import BadRequestException
 
@@ -18,7 +19,10 @@ _CRITERIA = re.compile("|".join(_PATTERNS), re.I)
 def flagged_criterion(text: str) -> bool:
     normalized = unicodedata.normalize("NFKC", text).casefold()
     normalized = "".join(c for c in normalized if unicodedata.category(c) != "Cf")
-    return bool(_CRITERIA.search(" ".join(normalized.split())))
+    flagged = bool(_CRITERIA.search(" ".join(normalized.split())))
+    if flagged:
+        record_security_event(SecurityEvent.FAIRNESS_FLAGGED)
+    return flagged
 
 
 def require_job_related_reason(text: str) -> None:

@@ -29,6 +29,8 @@ jobs:
       - name: Test Phase 6 offline routing, prompts, JSON, concurrency, and vector boundaries
         run: python -m unittest discover -s tests -p "test_phase6_*.py" -v
 
+      - name: Exercise Phase 11 security logging
+        run: python -m unittest discover -s tests -p "test_phase11_security_logging.py" -v
       - name: Exercise Phase 11 output validation
         run: python -m unittest discover -s tests -p "test_phase11_output.py" -v
       - name: Exercise Phase 11 text input guardrails

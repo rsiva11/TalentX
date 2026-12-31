@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import time
+from app.observability.guardrail_metrics import SecurityEvent, record_security_event
 
 from app.guardrails.tools.tool_permission_guard import ToolOrigin, require_tool_permission
 
@@ -41,4 +42,5 @@ def consume_permit(settings, name, arguments):
         if not hmac.compare_digest(signature, _signature(settings, origin, name, arguments, expiry)):
             raise ValueError()
     except (ValueError, TypeError, PermissionError):
+        record_security_event(SecurityEvent.TOOL_PERMIT_REJECTED)
         raise PermissionError("MCP_INVOCATION_NOT_AUTHORIZED") from None
