@@ -3,7 +3,7 @@ from dataclasses import asdict
 
 from app.core.exceptions import BadRequestException, ServiceUnavailableException
 from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
-from app.inference.contracts import InferenceUnavailable
+from app.inference.contracts import InferenceUnavailable, InvalidModelOutput
 from app.inference.gateway import InferenceGateway
 from app.inference.model_manager import get_model_manager
 from app.inference.model_registry import model_registry
@@ -40,7 +40,7 @@ class InferenceService:
                 body.prompt, complexity=body.complexity, max_new_tokens=body.max_new_tokens,
             )
             return GenerationOutput(**asdict(result))
-        except (InferenceUnavailable, TimeoutError) as exc:
+        except (InferenceUnavailable, InvalidModelOutput, TimeoutError) as exc:
             raise ServiceUnavailableException("Local language models are unavailable") from exc
         except ValueError as exc:
             raise BadRequestException(str(exc)) from exc

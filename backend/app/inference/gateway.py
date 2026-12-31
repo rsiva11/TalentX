@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from app.guardrails.guardrail_engine import enforce_input_guardrails
 from app.guardrails.input.prompt_injection_guard import reject_role_markers
+from app.guardrails.output.text_guard import sanitize_generated_text
 from app.inference.contracts import Complexity, GenerationResult, InferenceUnavailable, InvalidModelOutput
 from app.inference.fallback_manager import fallback_for
 from app.inference.model_router import ModelRouter
@@ -64,7 +65,8 @@ class InferenceGateway:
                         )
                     )
                     return replace(
-                        output, latency_seconds=perf_counter() - started,
+                        output, text=sanitize_generated_text(output.text),
+                        latency_seconds=perf_counter() - started,
                         attempts=attempts, used_fallback=(key != initial),
                     )
                 except ValueError:

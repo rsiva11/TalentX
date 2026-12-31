@@ -10,6 +10,7 @@ from redis.exceptions import RedisError
 
 from app.core.exceptions import TalentXException
 from app.guardrails.exceptions import InputGuardrailViolation
+from app.inference.contracts import InvalidModelOutput
 from app.utils.responses import error_response
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,12 @@ async def input_guardrail_exception_handler(request: Request, exc: InputGuardrai
     return _error(400, "AI input rejected", exc.code)
 
 
+async def invalid_model_output_handler(request: Request, exc: InvalidModelOutput) -> Response:
+    return _error(502, "AI response failed validation", "INVALID_MODEL_OUTPUT")
+
+
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(InvalidModelOutput, invalid_model_output_handler)
     app.add_exception_handler(InputGuardrailViolation, input_guardrail_exception_handler)
     app.add_exception_handler(TalentXException, talentx_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
