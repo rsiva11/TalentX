@@ -5,10 +5,13 @@ never become visible to recruiters or the platform admin.
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Awaitable, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.guardrails.agents.agent_budget_guard import MAX_RESULT_BYTES, validate_state
+from app.guardrails.agents.agent_memory_guard import reject_credential_fields
 from app.schemas.candidate_advisory_schema import CandidateAdvisoryReport
 
 AsyncAdvisoryOperation = Callable[[], Awaitable[object]]
@@ -22,7 +25,10 @@ class CandidateAdvisoryState(TypedDict, total=False):
 
 def _as_dict(result: object) -> dict:
     # Phase 7 agents return validated Pydantic response models.
-    return result.model_dump(mode="json")
+    data = result.model_dump(mode="json")
+    validate_state(data, max_bytes=MAX_RESULT_BYTES)
+    reject_credential_fields(data)
+    return data
 
 
 def build_candidate_advisory_graph(
@@ -55,5 +61,5 @@ def build_candidate_advisory_graph(
 
 async def run_candidate_advisory(*, match, career, audit) -> CandidateAdvisoryReport:
     graph = build_candidate_advisory_graph(match=match, career=career, audit=audit)
-    state = await graph.ainvoke({})
+    state = await asyncio.wait_for(graph.ainvoke({}, {"recursion_limit": 10}), timeout=120)
     return CandidateAdvisoryReport.model_validate(state)

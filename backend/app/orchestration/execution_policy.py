@@ -31,7 +31,7 @@ class ExecutionPolicy:
     initial_backoff_seconds: float = 0.2
 
     def __post_init__(self):
-        if not (1 <= self.attempts <= 3):
+        if type(self.attempts) is not int or not (1 <= self.attempts <= 3):
             raise ValueError("attempts must be between 1 and 3")
         if not (0.1 <= self.timeout_seconds <= 180):
             raise ValueError("timeout_seconds must be between 0.1 and 180")
@@ -46,7 +46,11 @@ async def run_with_policy(
     for attempt in range(1, maximum + 1):
         try:
             return await asyncio.wait_for(invoke(), timeout=policy.timeout_seconds), attempt
-        except (TimeoutError, ConnectionError):
+        except TimeoutError:
+            # Cancellation of an await does not prove native work has stopped.
+            # Do not retry an ambiguous timeout, even for advisory operations.
+            raise
+        except ConnectionError:
             if attempt >= maximum:
                 raise
             await asyncio.sleep(policy.initial_backoff_seconds * (2 ** (attempt - 1)))

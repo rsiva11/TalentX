@@ -5,6 +5,8 @@ import asyncio
 import inspect
 from collections.abc import Callable, Mapping
 
+from app.guardrails.agents.agent_handoff_guard import validate_payload, validate_handoff
+from app.guardrails.agents.agent_permission_guard import require_registry_scope
 from app.orchestration.state import AgentName, AgentRequest, AgentResult
 
 AgentHandler = Callable[[AgentRequest], object]
@@ -18,8 +20,10 @@ class AgentRegistry:
             raise ValueError("Agent registry keys must be AgentName values")
 
     async def execute(self, request: AgentRequest) -> AgentResult:
-        if self.tenant_id is not None and request.tenant_id != self.tenant_id:
-            raise PermissionError("Agent request tenant mismatch")
+        require_registry_scope(request.tenant_id, self.tenant_id)
+        validate_payload(request.payload)
+        agent, correlation_id = request.agent, request.correlation_id
+        request = request.model_copy(deep=True)
         handler = self.handlers.get(request.agent)
         if handler is None:
             raise RuntimeError(f"Agent {request.agent.value} has not been configured")
@@ -30,8 +34,5 @@ class AgentRegistry:
             if inspect.isawaitable(value):
                 value = await value
         result = AgentResult.model_validate(value)
-        if result.agent != request.agent or result.correlation_id != request.correlation_id:
-            raise ValueError("Agent response does not match request contract")
-        if result.status != "completed":
-            raise RuntimeError(result.error_code or "Agent execution failed")
+        validate_handoff(agent, correlation_id, result)
         return result

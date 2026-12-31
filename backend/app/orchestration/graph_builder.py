@@ -13,6 +13,9 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.guardrails.agents.agent_budget_guard import validate_state, MAX_PAYLOAD_BYTES
+from app.guardrails.agents.agent_handoff_guard import validate_payload
+from app.guardrails.agents.agent_loop_guard import validate_fanout
 from app.orchestration.execution_policy import ExecutionPolicy, run_with_policy
 from app.orchestration.graph_registry import AgentRegistry
 from app.orchestration.routing import validate_routing
@@ -27,7 +30,7 @@ class DispatchState(TypedDict, total=False):
 
 
 def build_agent_graph(registry: AgentRegistry, *, maximum_parallel: int = 4, checkpointer=None, policy: ExecutionPolicy | None = None):
-    if not 1 <= maximum_parallel <= 12:
+    if type(maximum_parallel) is not int or not 1 <= maximum_parallel <= 12:
         raise ValueError("maximum_parallel must be between 1 and 12")
     semaphore = asyncio.Semaphore(maximum_parallel)
     policy = policy or ExecutionPolicy()
@@ -72,7 +75,12 @@ def build_agent_graph(registry: AgentRegistry, *, maximum_parallel: int = 4, che
         builder.add_edge(agent.value, END)
 
     def route(state: DispatchState):
+        validate_fanout(state["requests"])
+        for raw in state["requests"]:
+            validate_state(raw, max_bytes=MAX_PAYLOAD_BYTES + 2048)
         requests = [AgentRequest.model_validate(r) for r in state["requests"]]
+        for request in requests:
+            validate_payload(request.payload)
         validate_routing([r.agent for r in requests])
         keys = {(r.correlation_id, r.agent) for r in requests}
         if len(keys) != len(requests):

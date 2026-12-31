@@ -18,6 +18,8 @@ from app.agents.debate_panel.moderator import moderate
 from app.agents.debate_panel.schemas import EvaluatorReport, PanelEvidence
 from app.agents.debate_panel.skeptical_auditor import audit_reports
 from app.agents.debate_panel.technical_evaluator import evaluate_technical
+from app.guardrails.agents.agent_budget_guard import MAX_RESULT_BYTES, validate_state
+from app.guardrails.agents.agent_memory_guard import reject_credential_fields
 from app.orchestration.cancellation import WorkflowCancellationRequested
 from app.orchestration.state import ApprovalDecision
 
@@ -43,6 +45,8 @@ def build_recruitment_graph(*, checkpointer, should_cancel: Callable[[], Awaitab
             raise WorkflowCancellationRequested("Workflow cancellation requested")
 
     def complete(node: str, data: dict, started: float) -> dict:
+        validate_state(data, max_bytes=MAX_RESULT_BYTES)
+        reject_credential_fields(data)
         return {**data, "events": [{
             "agent": node, "status": "completed",
             "duration_ms": max(0, int((time.monotonic() - started) * 1000)),
@@ -53,6 +57,8 @@ def build_recruitment_graph(*, checkpointer, should_cancel: Callable[[], Awaitab
     async def technical(state: RecruitmentState):
         await check_cancelled()
         started = time.monotonic()
+        validate_state(state["evidence"])
+        reject_credential_fields(state["evidence"])
         data = PanelEvidence.model_validate(state["evidence"])
         return complete("technical_evaluator", {
             "technical": evaluate_technical(data).model_dump(mode="json"),
