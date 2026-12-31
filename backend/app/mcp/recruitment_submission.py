@@ -25,6 +25,11 @@ async def submit_approved(tenant_id: str, email_id: str, lease: str, *, expected
             # A repeated call must never submit twice or overwrite acceptance.
             return "unknown"
         try:
+            if not await repo.organization(tenant):
+                return "failed"
+            if doc.get("kind") not in {"assessment_invitation", "application_status",
+                                       "offer_letter", "interview_reminder"}:
+                return "failed"
             hr = doc.get("hr_approved_by")
             admin = doc.get("admin_approved_by")
             if not hr or not await repo.member(tenant, hr, "recruiter"):

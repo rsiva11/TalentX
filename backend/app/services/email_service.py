@@ -1,5 +1,6 @@
 """MCP-only email delivery via locally isolated stdio tool server.""" 
 from app.mcp.client import call_email_tool
+from app.guardrails.tools.tool_permission_guard import ToolOrigin
 from app.core.exceptions import ServiceUnavailableException
 from app.core.config import get_settings
 
@@ -13,7 +14,7 @@ class EmailSubmissionUnknown(ServiceUnavailableException):
 
 async def _send_with_mcp(tool: str, arguments: dict) -> None:
     try:
-        result = await call_email_tool(tool, arguments)
+        result = await call_email_tool(tool, arguments, origin=ToolOrigin.ACCOUNT_SERVICE)
         if result != "sent":
             raise RuntimeError("MCP email delivery was not confirmed")
     except Exception:
@@ -83,7 +84,7 @@ async def send_interview_invitation(
             "email": email, "organization_name": organization_name,
             "job_title": job_title, "available_at": available_at,
             "meeting_url": meeting_url, "expires_at": expires_at,
-        })
+        }, origin=ToolOrigin.INTERVIEW_SERVICE)
     except Exception:
         raise EmailSubmissionUnknown() from None
     if outcome in {"failed", "retryable"}:

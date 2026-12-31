@@ -3,6 +3,8 @@ from json import dumps
 
 from bson import ObjectId
 from pymongo import AsyncMongoClient
+from redis.asyncio import Redis
+from app.mcp.security.authorization import authorize_metadata_read
 
 from app.core.config import get_settings
 from app.core.exceptions import TalentXException
@@ -18,6 +20,9 @@ async def query_status(token, tenant_id, email_id):
     async with AsyncMongoClient(settings.mongodb_uri.get_secret_value(),
                                 serverSelectionTimeoutMS=settings.mongodb_timeout_ms) as client:
         try:
+            async with Redis.from_url(settings.redis_url.get_secret_value(),
+                                      socket_timeout=settings.redis_socket_timeout) as redis:
+                await authorize_metadata_read(client[settings.mongodb_database], redis, token, tenant_id)
             value = await RecruitmentEmailService(client[settings.mongodb_database]).get(
                 token, ObjectId(tenant_id), ObjectId(email_id))
         except TalentXException:
@@ -34,6 +39,9 @@ async def query_history(token, tenant_id, limit, offset):
     async with AsyncMongoClient(settings.mongodb_uri.get_secret_value(),
                                 serverSelectionTimeoutMS=settings.mongodb_timeout_ms) as client:
         try:
+            async with Redis.from_url(settings.redis_url.get_secret_value(),
+                                      socket_timeout=settings.redis_socket_timeout) as redis:
+                await authorize_metadata_read(client[settings.mongodb_database], redis, token, tenant_id)
             values = await RecruitmentEmailService(client[settings.mongodb_database]).history(
                 token, ObjectId(tenant_id), limit, offset)
         except TalentXException:

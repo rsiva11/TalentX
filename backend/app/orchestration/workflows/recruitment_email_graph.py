@@ -8,6 +8,11 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.mcp.client import call_email_tool
+from app.guardrails.tools.tool_permission_guard import ToolOrigin
+
+
+async def _worker_call(name, arguments):
+    return await call_email_tool(name, arguments, origin=ToolOrigin.OUTBOX_WORKER)
 
 
 class DeliveryState(TypedDict, total=False):
@@ -22,7 +27,7 @@ TOOLS_BY_KIND = {
 }
 
 
-def build_delivery_graph(tenant_id: str, email_id: str, lease: str, *, kind: str, caller=call_email_tool):
+def build_delivery_graph(tenant_id: str, email_id: str, lease: str, *, kind: str, caller=_worker_call):
     tool = TOOLS_BY_KIND[kind]
     async def submit(state):
         outcome = await caller(tool,

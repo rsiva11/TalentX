@@ -12,15 +12,21 @@ from app.guardrails.tools.tool_allowlist import EMAIL_TOOLS, EMAIL_QUERY_TOOLS
 from app.guardrails.tools.tool_guardrail_engine import admit_email_call
 from app.guardrails.tools.tool_result_guard import validate_result
 from app.guardrails.tools.tool_timeout_guard import bounded_timeout
+from app.guardrails.tools.tool_permission_guard import ToolOrigin, require_tool_permission
+from app.mcp.security.tool_guard import PERMIT_ENV, issue_permit
 
-async def _call(name: str, arguments: dict):
+async def _call(name: str, arguments: dict, *, origin: ToolOrigin | None):
     settings = get_settings()
     arguments = admit_email_call(settings, name, arguments)
     timeout = bounded_timeout(settings.mcp_tool_timeout_seconds)
+    require_tool_permission(origin, name)
+    permit = issue_permit(settings, origin, name, arguments, timeout)
+    environment = {key: value for key, value in os.environ.items()
+                   if key.lower() in Settings.model_fields}
+    environment[PERMIT_ENV] = permit
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "app.mcp.servers.email_server"],
-        env={key: value for key, value in os.environ.items()
-             if key.lower() in Settings.model_fields},
+        env=environment,
     )
     async with asyncio.timeout(timeout):
         async with stdio_client(params) as (read, write):
@@ -38,10 +44,10 @@ async def _call(name: str, arguments: dict):
                 return validate_result(name, value, arguments)
 
 
-async def call_email_tool(name: str, arguments: dict) -> str:
+async def call_email_tool(name: str, arguments: dict, *, origin: ToolOrigin | None = None) -> str:
     if name not in EMAIL_TOOLS:
         raise ValueError("Email submission tool not allowed")
-    value = await _call(name, arguments)
+    value = await _call(name, arguments, origin=origin)
     if value not in {"sent", "accepted", "retryable", "failed", "unknown"}:
         raise RuntimeError("Unexpected MCP email outcome")
     return value
@@ -51,4 +57,4 @@ async def call_email_query(name: str, arguments: dict):
     """Internal authorized read-only tool; never supply bearer tokens to a model."""
     if name not in EMAIL_QUERY_TOOLS:
         raise ValueError("Email query tool not allowed")
-    return await _call(name, arguments)
+    return await _call(name, arguments, origin=ToolOrigin.HUMAN_QUERY)
