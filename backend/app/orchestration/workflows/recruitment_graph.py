@@ -98,7 +98,8 @@ def build_recruitment_graph(*, checkpointer, should_cancel: Callable[[], Awaitab
             "kind": "recruiter_acknowledgment",
             "application_id": state["evidence"]["application_id"],
             "advisory_only": True,
-            "message": "Human recruiter must review evidence. This is not a hiring decision.",
+            "fairness_review_required": True,
+            "message": "Human recruiter must review evidence, job relevance and fairness findings. This is not a hiring decision.",
         })
         started = time.monotonic()
         decision = ApprovalDecision.model_validate(response)

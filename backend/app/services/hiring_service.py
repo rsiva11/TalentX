@@ -3,6 +3,7 @@ from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
+from app.guardrails.output.bias_guard import require_job_related_reason
 from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException, UnauthorizedException
 from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.hiring_repository import HiringRepository
@@ -42,6 +43,7 @@ class HiringService:
         interview = await self.repo.completed_interview(tenant_id, app["_id"])
         if interview is None:
             raise ConflictException("Completed interview with proceed recommendation required")
+        require_job_related_reason(body.justification)
         try:
             record = await self.repo.recommend(app, interview, actor.user_id, body.justification)
         except DuplicateKeyError:
@@ -87,6 +89,8 @@ class HiringService:
         application = await self.repo.application(tenant_id, existing["application_id"])
         if application is None or application.get("status") != "shortlisted":
             raise ConflictException("Application is no longer eligible for hiring approval")
+        require_job_related_reason(body.reason)
+        require_job_related_reason(existing.get("justification", ""))
         updated = await self.repo.decide(
             tenant_id, hiring_id, actor.user_id, body.decision.value, body.reason,
         )

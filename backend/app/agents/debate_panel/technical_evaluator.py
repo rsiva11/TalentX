@@ -1,12 +1,18 @@
 """Only verified MCQ scores and job skills; no inferred candidate proficiency."""
+from app.guardrails.output.bias_guard import flagged_criterion
 from app.agents.debate_panel.schemas import EvaluatorReport, Finding, PanelEvidence
 
 def evaluate_technical(evidence: PanelEvidence) -> EvaluatorReport:
     findings = []
-    if evidence.required_skills:
+    safe_skills = [skill for skill in evidence.required_skills if not flagged_criterion(skill)]
+    flagged = len(safe_skills) != len(evidence.required_skills)
+    if flagged:
+        findings.append(Finding(code="fairness_criterion_flagged", source="system",
+            detail="Potentially discriminatory job criteria withheld. Review job requirements independently."))
+    if safe_skills:
         findings.append(Finding(
             code="job_requirements", source="job",
-            detail="Required skills: " + ", ".join(evidence.required_skills)[:400],
+            detail="Required skills: " + ", ".join(safe_skills)[:400],
             reference_id=evidence.job_id,
         ))
     else:
@@ -23,4 +29,4 @@ def evaluate_technical(evidence: PanelEvidence) -> EvaluatorReport:
             reference_id=assessment_id,
         ))
     status = "evidence_available" if evidence.assessment_scores and evidence.required_skills else "insufficient_evidence"
-    return EvaluatorReport(evaluator="technical", status=status, findings=findings)
+    return EvaluatorReport(evaluator="technical", status="review_required" if flagged else status, findings=findings)

@@ -7,6 +7,9 @@ def moderate(application_id: str, job_id: str, technical: EvaluatorReport,
         finding.detail for finding in skeptical.findings
         if finding.code.startswith("unresolved_")
     ]
+    if any(f.code == "fairness_criterion_flagged" for f in technical.findings):
+        open_questions.append("Fairness checkpoint flagged job criteria; correct them before relying on evidence.")
+    open_questions.append("Limited fairness screening is not demographic parity or a hiring recommendation.")
     return PanelReport(
         application_id=application_id, job_id=job_id,
         technical=technical, collaboration=collaboration, skeptical=skeptical,
