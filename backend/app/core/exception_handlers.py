@@ -9,6 +9,7 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from redis.exceptions import RedisError
 
 from app.core.exceptions import TalentXException
+from app.guardrails.exceptions import InputGuardrailViolation
 from app.utils.responses import error_response
 
 logger = logging.getLogger(__name__)
@@ -66,7 +67,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> Respo
     return _error(500, "Internal server error", "INTERNAL_SERVER_ERROR")
 
 
+async def input_guardrail_exception_handler(request: Request, exc: InputGuardrailViolation) -> Response:
+    return _error(400, "AI input rejected", exc.code)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(InputGuardrailViolation, input_guardrail_exception_handler)
     app.add_exception_handler(TalentXException, talentx_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)

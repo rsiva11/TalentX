@@ -1,8 +1,12 @@
 """Bounded local interview question generation; job text is untrusted data."""
 import json
+
+from app.guardrails.input.prompt_injection_guard import inspect_fields
 PROMPT_VERSION = "interview-practice-v1"
 
 def interview_prompt(job: dict, count: int) -> str:
+    inspect_fields({"title": job["title"], "description": job.get("description", ""),
+                    "required_skills": list(job.get("required_skills") or [])})
     context = {
         "title": job["title"][:160],
         "required_skills": list(job.get("required_skills") or [])[:20],

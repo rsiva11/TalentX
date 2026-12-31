@@ -1,6 +1,8 @@
 """Experience-aware job generation instructions; HR input is untrusted data."""
 import json
 
+from app.guardrails.input.prompt_injection_guard import inspect_fields
+
 
 def experience_guidance(min_years: int, max_years: int) -> str:
     """Calibrate core duties to the least experienced eligible candidate."""
@@ -49,6 +51,7 @@ def job_generation_prompt(body) -> str:
         "employment_type": body.employment_type.value,
         "work_mode": body.work_mode.value,
     }
+    inspect_fields(data)
     return (
         "Draft a professional, role-specific job description for HUMAN REVIEW. "
         "Return valid JSON matching the supplied schema: overview, responsibilities, "

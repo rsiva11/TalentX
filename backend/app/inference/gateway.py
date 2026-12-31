@@ -11,6 +11,7 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from app.guardrails.guardrail_engine import enforce_input_guardrails
+from app.guardrails.input.prompt_injection_guard import reject_role_markers
 from app.inference.contracts import Complexity, GenerationResult, InferenceUnavailable, InvalidModelOutput
 from app.inference.fallback_manager import fallback_for
 from app.inference.model_router import ModelRouter
@@ -36,6 +37,7 @@ class InferenceGateway:
         max_new_tokens: int | None = None,
     ) -> GenerationResult:
         enforce_input_guardrails(prompt, max_chars=self.manager.settings.inference_max_input_chars)
+        reject_role_markers(prompt)
         initial = self.router.select(prompt, complexity=complexity)
         # Do not load Phi after SmolLM fails on a low-RAM GGUF host.
         # Switching models requires unloading the previous model under a lock,

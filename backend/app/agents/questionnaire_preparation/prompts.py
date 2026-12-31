@@ -1,9 +1,13 @@
 """Versioned prompt treats job descriptions as untrusted task data."""
 import json
 
+from app.guardrails.input.prompt_injection_guard import inspect_fields
+
 PROMPT_VERSION = "mcq-draft-v1"
 
 def question_prompt(job: dict, count: int, difficulty: str) -> str:
+    inspect_fields({"title": job["title"], "description": job["description"],
+                    "required_skills": list(job.get("required_skills") or [])})
     specification = {
         "title": job["title"],
         "description": job["description"][:4000],

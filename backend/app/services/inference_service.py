@@ -2,6 +2,7 @@
 from dataclasses import asdict
 
 from app.core.exceptions import BadRequestException, ServiceUnavailableException
+from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
 from app.inference.contracts import InferenceUnavailable
 from app.inference.gateway import InferenceGateway
 from app.inference.model_manager import get_model_manager
@@ -34,6 +35,7 @@ class InferenceService:
     async def generate(self, token: str, body: GenerationRequest) -> GenerationOutput:
         await self._authorize(token)
         try:
+            inspect_untrusted_text(body.prompt)
             result = await InferenceGateway(self.manager).generate(
                 body.prompt, complexity=body.complexity, max_new_tokens=body.max_new_tokens,
             )
@@ -46,6 +48,7 @@ class InferenceService:
     async def generate_json(self, token: str, body: JSONExampleRequest) -> JSONExampleOutput:
         await self._authorize(token)
         try:
+            inspect_untrusted_text(body.prompt)
             output, _ = await InferenceGateway(self.manager).generate_json(
                 body.prompt, JSONExampleOutput,
             )

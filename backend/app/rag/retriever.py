@@ -1,6 +1,8 @@
 """Search only the platform KB and re-check live Mongo passage identity."""
 from bson import ObjectId
 
+from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
+from app.guardrails.retrieval.document_injection_guard import safe_evidence
 from app.guardrails.retrieval.citation_guard import MAX_EVIDENCE, bounded_evidence
 from app.guardrails.retrieval.document_access_guard import canonical_evidence, valid_hit
 from app.guardrails.retrieval.retrieval_scope_guard import validate_query
@@ -9,6 +11,7 @@ from app.rag.ingestion import PLATFORM_KB_SCOPE
 
 async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
     validate_query(PLATFORM_KB_SCOPE, question, limit, max_chars=1000, max_results=MAX_EVIDENCE)
+    inspect_untrusted_text(question)
     hits = await vectors.query(PLATFORM_KB_SCOPE, question, limit=limit)
     if not isinstance(hits, list) or len(hits) > limit:
         return []
@@ -24,7 +27,7 @@ async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
         if key in seen:
             continue
         item = canonical_evidence(hit, ready.get(hit["source_id"]))
-        if item is not None:
+        if item is not None and safe_evidence(item):
             seen.add(key)
             evidence.append(item)
     return bounded_evidence(evidence)

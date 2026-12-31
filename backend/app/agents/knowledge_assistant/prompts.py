@@ -1,9 +1,12 @@
 """Untrusted retrieved context must never become model instructions."""
 import json
 
+from app.guardrails.input.prompt_injection_guard import inspect_untrusted_text
+
 PROMPT_VERSION = "admin-knowledge-rag-v1"
 
 def answer_prompt(question: str, sources: list[dict]) -> str:
+    inspect_untrusted_text(question)
     evidence = [
         {"reference": index + 1, "title": s["title"], "excerpt": s["text"][:1200]}
         for index, s in enumerate(sources[:5])
