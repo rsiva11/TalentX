@@ -1,6 +1,7 @@
 """Platform admin authentication precedes all private knowledge operations."""
 from bson import ObjectId
-from app.core.exceptions import NotFoundException, ServiceUnavailableException
+from app.core.exceptions import BadRequestException, NotFoundException, ServiceUnavailableException
+from app.guardrails.exceptions import InputGuardrailViolation
 from app.database.chromadb import get_vector_store
 from app.inference.contracts import InferenceUnavailable, InvalidModelOutput
 from app.repositories.knowledge_repository import KnowledgeRepository
@@ -25,6 +26,8 @@ class KnowledgeService:
         await require_platform_admin(self.db, token)
         try:
             return await answer_knowledge(self.repo, get_vector_store(), body.question)
+        except InputGuardrailViolation as exc:
+            raise BadRequestException(str(exc)) from exc
         except (InferenceUnavailable, InvalidModelOutput, TimeoutError) as exc:
             raise ServiceUnavailableException("Knowledge inference unavailable") from exc
 

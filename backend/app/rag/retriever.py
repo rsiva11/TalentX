@@ -1,35 +1,30 @@
-"""Search Chroma, then re-check Mongo source and passage identity."""
+"""Search only the platform KB and re-check live Mongo passage identity."""
 from bson import ObjectId
+
+from app.guardrails.retrieval.citation_guard import MAX_EVIDENCE, bounded_evidence
+from app.guardrails.retrieval.document_access_guard import canonical_evidence, valid_hit
+from app.guardrails.retrieval.retrieval_scope_guard import validate_query
 from app.rag.ingestion import PLATFORM_KB_SCOPE
 
+
 async def retrieve_knowledge(repo, vectors, question: str, *, limit: int = 5):
+    validate_query(PLATFORM_KB_SCOPE, question, limit, max_chars=1000, max_results=MAX_EVIDENCE)
     hits = await vectors.query(PLATFORM_KB_SCOPE, question, limit=limit)
-    valid = [hit for hit in hits
-             if ObjectId.is_valid(hit.get("source_id", ""))
-             and isinstance(hit.get("chunk_id"), str)
-             and hit["chunk_id"].startswith("c")]
+    if not isinstance(hits, list) or len(hits) > limit:
+        return []
+    valid = [hit for hit in hits if valid_hit(hit)]
+    if not valid:
+        return []
     ids = list({ObjectId(hit["source_id"]) for hit in valid})
-    ready = {str(d["_id"]): d for d in await repo.ready_many(ids)}
-    evidence = []
-    seen = set()
+    ready = {str(d["_id"]): d for d in await repo.ready_many(ids)
+             if isinstance(d, dict) and isinstance(d.get("_id"), ObjectId)}
+    evidence, seen = [], set()
     for hit in valid:
-        doc = ready.get(hit["source_id"])
-        if doc is None:
-            continue
-        chunk_id = hit["chunk_id"]
-        try:
-            index = int(chunk_id[1:])
-        except ValueError:
-            continue
-        passages = doc.get("passages") or []
-        if not (0 <= index < len(passages)) or hit.get("text") != passages[index]:
-            continue
-        key = (hit["source_id"], index)
+        key = (hit["source_id"], hit["chunk_id"])
         if key in seen:
             continue
-        seen.add(key)
-        evidence.append({
-            "document_id": str(doc["_id"]), "title": doc["title"],
-            "text": passages[index],
-        })
-    return evidence
+        item = canonical_evidence(hit, ready.get(hit["source_id"]))
+        if item is not None:
+            seen.add(key)
+            evidence.append(item)
+    return bounded_evidence(evidence)

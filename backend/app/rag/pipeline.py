@@ -9,7 +9,7 @@ async def answer_knowledge(repo, vectors, question: str) -> KnowledgeAnswer:
     draft = await KnowledgeAssistantAgent(local_inference()).answer(question, evidence)
     citations = [
         KnowledgeCitation(document_id=item["document_id"], title=item["title"],
-                          excerpt=item["text"][:1200])
+                          excerpt=item["text"])
         for item in evidence
     ] if draft.supported else []
     return KnowledgeAnswer(

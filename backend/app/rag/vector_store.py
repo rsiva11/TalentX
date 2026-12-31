@@ -7,14 +7,12 @@ import asyncio
 import re
 
 from app.inference.model_registry import model_registry
-
-OID = re.compile(r"^[a-f0-9]{24}$")
-
+from app.guardrails.retrieval.retrieval_scope_guard import (
+    filter_vector_results, validate_query, validate_scope,
+)
 
 def _oid(value: str) -> str:
-    if not OID.fullmatch(value):
-        raise ValueError("A valid MongoDB ObjectId is required")
-    return value
+    return validate_scope(value)
 
 
 class ChromaVectorStore:
@@ -60,8 +58,7 @@ class ChromaVectorStore:
 
     async def query(self, tenant_id: str, text: str, limit: int = 5) -> list[dict]:
         tenant_id = _oid(tenant_id)
-        if not 1 <= limit <= 20 or not text.strip() or len(text) > 4000:
-            raise ValueError("Invalid vector search request")
+        validate_query(tenant_id, text, limit)
         vector = (await asyncio.to_thread(
             lambda: self.embeddings.encode([text], is_query=True)
         ))[0]
@@ -71,17 +68,7 @@ class ChromaVectorStore:
             where={"tenant_id": tenant_id},
             include=["documents", "metadatas", "distances"],
         )
-        items = []
-        for doc, meta, distance in zip(
-            results["documents"][0], results["metadatas"][0], results["distances"][0],
-        ):
-            # In addition to Chroma's where-filter, verify tenant metadata.
-            if meta["tenant_id"] == tenant_id:
-                items.append({
-                    "source_id": meta["source_id"], "chunk_id": meta["chunk_id"],
-                    "text": doc, "distance": float(distance),
-                })
-        return items
+        return filter_vector_results(results, tenant_id, limit)
 
     async def delete_source(self, tenant_id: str, source_id: str) -> None:
         tenant_id, source_id = _oid(tenant_id), _oid(source_id)
