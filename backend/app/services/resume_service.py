@@ -15,7 +15,7 @@ from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.resume_repository import ResumeRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.resume_schema import ResumeListResponse, ResumeResponse
-from app.security.jwt_manager import decode_access_token
+from app.security.candidate_access import require_candidate, require_owned_record
 from app.services.resume_extraction_service import extract_resume
 
 BUCKET = "candidate_resume_files"
@@ -35,13 +35,7 @@ class ResumeService:
         self.files = db[f"{BUCKET}.files"]
 
     async def _candidate(self, token: str) -> ObjectId:
-        owner = decode_access_token(token)
-        user = await self.users.by_id(owner)
-        if user is None or user.get("is_active") is not True:
-            raise UnauthorizedException()
-        if user.get("account_type") != "candidate" or user.get("email_verified") is not True:
-            raise ForbiddenException("Verified candidate account required")
-        return owner
+        return await require_candidate(token, self.users)
 
     @staticmethod
     def _filename(filename: str | None, content_type: str | None) -> tuple[str, str]:
@@ -122,6 +116,10 @@ class ResumeService:
         record = await self.resumes.get(owner, resume_id)
         if record is None:
             raise NotFoundException("Resume not found")
+        require_owned_record(record, owner)
+        file_meta = await self.files.find_one({
+            "_id": record["file_id"], "metadata.candidate_id": owner,
+        })
         # Remove searchable vectors BEFORE removing the authoritative Mongo record.
         # If vector deletion fails, the candidate can retry instead of leaving an
         # orphaned, still-searchable vector after a successful API deletion.
@@ -131,8 +129,9 @@ class ResumeService:
         deleted = await self.resumes.delete(owner, resume_id)
         if not deleted:
             raise NotFoundException("Resume not found")
-        try:
-            await self.bucket.delete(record["file_id"])
-        except NoFile:
-            pass
+        if file_meta is not None:
+            try:
+                await self.bucket.delete(file_meta["_id"])
+            except NoFile:
+                pass
         await self.audit.record(AuditEvent.RESUME_DELETED, actor_id=owner, target_id=resume_id)

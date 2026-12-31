@@ -15,10 +15,12 @@ class ResumeWorkflowTests(unittest.IsolatedAsyncioTestCase):
         profile = MagicMock()
         with (
             patch("app.orchestration.workflows.resume_graph.ResumeRepository") as repo,
+            patch("app.orchestration.workflows.resume_graph.UserRepository") as users,
             patch("app.orchestration.workflows.resume_graph.local_inference") as gateway,
             patch("app.orchestration.workflows.resume_graph.get_vector_store") as store,
             patch("app.orchestration.workflows.resume_graph.ResumeProcessingAgent") as agent,
         ):
+            users.return_value.by_id = AsyncMock(return_value={"full_name": "Example Candidate"})
             agent.return_value.run = AsyncMock(return_value=profile)
             result = await process_candidate_resume(db, owner, resume)
             self.assertIs(result, profile)
@@ -28,7 +30,7 @@ class ResumeWorkflowTests(unittest.IsolatedAsyncioTestCase):
                 gateway=gateway.return_value,
                 vector_store=store.return_value,
             )
-            agent.return_value.run.assert_awaited_once_with(owner, resume)
+            agent.return_value.run.assert_awaited_once_with(owner, resume, known_name="Example Candidate")
 
     async def test_delete_removes_index_before_mongo_record(self):
         owner, resume = ObjectId(), ObjectId()
@@ -36,8 +38,10 @@ class ResumeWorkflowTests(unittest.IsolatedAsyncioTestCase):
         service._candidate = AsyncMock(return_value=owner)
         service.resumes = MagicMock()
         service.resumes.get = AsyncMock(return_value={
-            "_id": resume, "file_id": ObjectId(), "processing": {"index_status": "indexed"}
+            "_id": resume, "candidate_id": owner, "file_id": ObjectId(), "processing": {"index_status": "indexed"}
         })
+        service.files = MagicMock()
+        service.files.find_one = AsyncMock(return_value=None)
         order = []
         async def delete_mongo(*args):
             order.append("mongo")
@@ -62,9 +66,11 @@ class ResumeWorkflowTests(unittest.IsolatedAsyncioTestCase):
         service._candidate = AsyncMock(return_value=owner)
         service.resumes = MagicMock()
         service.resumes.get = AsyncMock(return_value={
-            "file_id": ObjectId(), "processing": {"index_status": "pending"}
+            "candidate_id": owner, "file_id": ObjectId(), "processing": {"index_status": "pending"}
         })
         service.resumes.delete = AsyncMock()
+        service.files = MagicMock()
+        service.files.find_one = AsyncMock(return_value=None)
         store = MagicMock()
         store.delete_source = AsyncMock(side_effect=RuntimeError("index unavailable"))
         with patch("app.database.chromadb.get_vector_store", return_value=store):

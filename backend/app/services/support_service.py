@@ -12,7 +12,8 @@ from app.database.collections import CollectionName
 from app.repositories.audit_repository import AuditRepository, AuditEvent
 from app.schemas.support_schema import SupportTicketResponse, SupportQueueItem
 from app.security.authorization import require_platform_permission_for_user
-from app.security.jwt_manager import decode_access_token
+from app.security.candidate_access import require_candidate
+from app.repositories.user_repository import UserRepository
 from app.security.password_manager import hash_password
 from app.security.rbac import Permission, PlatformRole
 from app.services.email_service import send_supporter_invitation
@@ -91,14 +92,7 @@ class SupportService:
         await self.audit.record(AuditEvent.SUPPORTER_ACTIVATED)
 
     async def _candidate(self, token: str) -> ObjectId:
-        candidate_id = decode_access_token(token)
-        user = await self.users.find_one({
-            "_id": candidate_id, "is_active": True,
-            "account_type": "candidate", "email_verified": True,
-        })
-        if user is None:
-            raise ForbiddenException("Verified candidate account required")
-        return candidate_id
+        return await require_candidate(token, UserRepository(self.db))
 
     async def _company_actor(self, token: str, tenant_id: ObjectId, *, admin: bool = False) -> ObjectId:
         from app.security.tenant_context import resolve_tenant_context
@@ -203,6 +197,7 @@ class SupportService:
             await self._platform_actor(access_token, admin=escalated)
             selector = {
                 "destination": {"$in": ["talentx_support", None]} if not escalated else "talentx_support",
+                "tenant_id": None,
                 "status": "escalated" if escalated else {"$in": ["open", "answered"]},
             }
         else:
@@ -225,6 +220,7 @@ class SupportService:
             actor = await self._platform_actor(access_token)
             selector = {
                 "_id": ObjectId(ticket_id), "status": "open",
+                "tenant_id": None,
                 "$or": [{"destination": "talentx_support"}, {"destination": {"$exists": False}}],
             }
         else:

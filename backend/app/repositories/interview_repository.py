@@ -6,6 +6,7 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.collections import CollectionName
+from app.security.candidate_access import candidate_owner_id, candidate_resource_id
 
 WINDOW_HOURS = 24
 
@@ -60,13 +61,13 @@ class InterviewRepository:
     async def candidate_get(self, candidate_id: ObjectId,
                             interview_id: ObjectId) -> dict | None:
         return await self.collection.find_one({
-            "_id": interview_id, "candidate_id": candidate_id,
+            "_id": candidate_resource_id(interview_id), "candidate_id": candidate_owner_id(candidate_id),
             "status": {"$nin": ["pending_delivery", "delivery_unknown"]},
         })
 
     async def candidate_list(self, candidate_id: ObjectId, limit: int,
                              offset: int) -> tuple[list[dict], int]:
-        selector = {"candidate_id": candidate_id, "status": {"$nin": ["pending_delivery", "delivery_unknown"]}}
+        selector = {"candidate_id": candidate_owner_id(candidate_id), "status": {"$nin": ["pending_delivery", "delivery_unknown"]}}
         total = await self.collection.count_documents(selector)
         docs = await self.collection.find(selector).sort(
             [("sent_at", -1), ("_id", -1)]
@@ -92,7 +93,7 @@ class InterviewRepository:
     async def check_in(self, candidate_id: ObjectId, interview_id: ObjectId,
                        now: datetime) -> dict | None:
         return await self.collection.find_one_and_update(
-            {"_id": interview_id, "candidate_id": candidate_id,
+            {"_id": candidate_resource_id(interview_id), "candidate_id": candidate_owner_id(candidate_id),
              "status": "invited", "sent_at": {"$lte": now},
              "expires_at": {"$gt": now}},
             {"$set": {"status": "checked_in", "checked_in_at": now, "updated_at": now}},

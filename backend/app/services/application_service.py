@@ -9,7 +9,7 @@ from app.repositories.audit_repository import AuditEvent, AuditRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.application_schema import (ApplicationResponse, ApplicationSubmit, MyApplicationsResponse,
     ApplicationStatus, ApplicationStatusChange)
-from app.security.jwt_manager import decode_access_token
+from app.security.candidate_access import require_candidate
 from app.security.tenant_context import resolve_tenant_context
 from app.security.rbac import Permission, OrganizationRole
 from app.services.notification_service import NotificationService
@@ -23,13 +23,7 @@ class ApplicationService:
         self.audit = AuditRepository(db)
 
     async def _candidate(self, token: str) -> ObjectId:
-        user_id = decode_access_token(token)
-        user = await self.users.by_id(user_id)
-        if user is None or user.get("is_active") is not True:
-            raise UnauthorizedException()
-        if user.get("account_type") != "candidate" or user.get("email_verified") is not True:
-            raise ForbiddenException("Verified candidate account required")
-        return user_id
+        return await require_candidate(token, self.users)
 
     async def submit(self, token: str, job_id: ObjectId,
                      body: ApplicationSubmit) -> ApplicationResponse:

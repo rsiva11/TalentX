@@ -6,6 +6,7 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.collections import CollectionName
+from app.security.candidate_access import candidate_owner_id, candidate_resource_id
 
 
 class AssessmentRepository:
@@ -47,7 +48,7 @@ class AssessmentRepository:
 
     async def application(self, candidate_id: ObjectId, application_id: ObjectId) -> dict | None:
         return await self.applications.find_one({
-            "_id": application_id, "candidate_id": candidate_id,
+            "_id": candidate_resource_id(application_id), "candidate_id": candidate_owner_id(candidate_id),
         })
 
     async def approved(self, tenant_id: ObjectId) -> bool:
@@ -65,8 +66,8 @@ class AssessmentRepository:
     async def candidate_attempt(self, candidate_id: ObjectId, application_id: ObjectId,
                                 assessment_id: ObjectId) -> dict | None:
         return await self.attempts.find_one({
-            "candidate_id": candidate_id, "application_id": application_id,
-            "assessment_id": assessment_id,
+            "candidate_id": candidate_owner_id(candidate_id), "application_id": candidate_resource_id(application_id),
+            "assessment_id": candidate_resource_id(assessment_id),
         })
 
     async def list_attempts(self, tenant_id: ObjectId, assessment_id: ObjectId,

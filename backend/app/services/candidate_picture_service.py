@@ -9,7 +9,7 @@ from gridfs import AsyncGridFSBucket, NoFile
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.database.collections import CollectionName
+from app.security.candidate_access import candidate_owner_id, candidate_resource_id
 
 BUCKET_NAME = "candidate_profile_pictures"
 MAX_BYTES = 2 * 1024 * 1024
@@ -47,13 +47,13 @@ class CandidatePictureStore:
         await asyncio.to_thread(self.validate_image, content, mime)
         file_id = await self.bucket.upload_from_stream(
             "profile." + TYPES[mime], io.BytesIO(content),
-            metadata={"candidate_id": owner, "content_type": mime},
+            metadata={"candidate_id": candidate_owner_id(owner), "content_type": mime},
         )
         return file_id
 
     async def download(self, owner: ObjectId, picture_id: ObjectId) -> tuple[bytes, str]:
         item = await self.files.find_one({
-            "_id": picture_id, "metadata.candidate_id": owner,
+            "_id": candidate_resource_id(picture_id), "metadata.candidate_id": candidate_owner_id(owner),
         })
         if item is None:
             raise NotFoundException("Profile picture not found")
@@ -68,7 +68,12 @@ class CandidatePictureStore:
             raise BadRequestException("Profile image storage integrity failed")
         return data, item["metadata"]["content_type"]
 
-    async def delete(self, picture_id: ObjectId) -> None:
+    async def delete(self, owner: ObjectId, picture_id: ObjectId) -> None:
+        item = await self.files.find_one({
+            "_id": candidate_resource_id(picture_id), "metadata.candidate_id": candidate_owner_id(owner),
+        })
+        if item is None:
+            return
         try:
             await self.bucket.delete(picture_id)
         except NoFile:

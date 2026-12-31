@@ -12,7 +12,7 @@ from app.schemas.assessment_schema import (
     AssessmentQuestionPublic, AssessmentSubmission, AssessmentAttemptResponse,
     AssessmentAttemptList,
 )
-from app.security.jwt_manager import decode_access_token
+from app.security.candidate_access import require_candidate
 from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
 
@@ -156,13 +156,7 @@ class AssessmentService:
         return public_assessment(updated)
 
     async def _candidate(self, token: str) -> ObjectId:
-        owner = decode_access_token(token)
-        user = await self.users.by_id(owner)
-        if user is None or user.get("is_active") is not True:
-            raise UnauthorizedException()
-        if user.get("account_type") != "candidate" or user.get("email_verified") is not True:
-            raise ForbiddenException("Verified candidate required")
-        return owner
+        return await require_candidate(token, self.users)
 
     async def candidate_assessments(self, token: str, application_id: ObjectId) -> list[AssessmentPublic]:
         owner = await self._candidate(token)

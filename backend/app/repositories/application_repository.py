@@ -6,6 +6,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo import ReturnDocument
 
 from app.database.collections import CollectionName
+from app.security.candidate_access import candidate_owner_id, candidate_resource_id
  
 
 class ApplicationRepository:
@@ -28,7 +29,7 @@ class ApplicationRepository:
         now = datetime.now(timezone.utc)
         document = {
             "tenant_id": job["tenant_id"], "job_id": job["_id"],
-            "candidate_id": candidate_id, "job_title": job["title"],
+            "candidate_id": candidate_owner_id(candidate_id), "job_title": job["title"],
             "status": "submitted", "cover_letter": cover_letter,
             "submitted_at": now, "created_at": now, "updated_at": now,
             "status_history": [{"status": "submitted", "changed_at": now}],
@@ -39,7 +40,7 @@ class ApplicationRepository:
 
     async def list_for_candidate(self, candidate_id: ObjectId,
                                  limit: int, offset: int) -> tuple[list[dict], int]:
-        query = {"candidate_id": candidate_id}
+        query = {"candidate_id": candidate_owner_id(candidate_id)}
         total = await self.collection.count_documents(query)
         items = await self.collection.find(query).sort(
             [("submitted_at", -1), ("_id", -1)]
@@ -49,7 +50,7 @@ class ApplicationRepository:
     async def get_for_candidate(self, candidate_id: ObjectId,
                                 application_id: ObjectId) -> dict | None:
         return await self.collection.find_one({
-            "_id": application_id, "candidate_id": candidate_id,
+            "_id": candidate_resource_id(application_id), "candidate_id": candidate_owner_id(candidate_id),
         })
 
     async def list_for_organization(self, tenant_id: ObjectId, job_id: ObjectId | None,
