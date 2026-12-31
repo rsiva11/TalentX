@@ -1,5 +1,5 @@
 """Candidates can start an interview any time in the 24-hour invitation window.""" 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
@@ -19,6 +19,9 @@ from app.security.rbac import OrganizationRole, Permission
 from app.security.tenant_context import resolve_tenant_context
 from app.services.email_service import EmailSubmissionUnknown, send_interview_invitation
 from app.services.notification_service import NotificationService
+
+
+WINDOW = timedelta(hours=24)
 
 
 class InterviewService:

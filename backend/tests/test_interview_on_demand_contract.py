@@ -3,9 +3,9 @@ import inspect
 import unittest
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
-from pydantic import ValidationError
+from bson import ObjectId
 
 from app.schemas.interview_schema import InterviewScheduleRequest, InterviewResponse
 from app.services.interview_service import InterviewService
@@ -22,6 +22,24 @@ class OnDemandInterviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(hasattr(body, "scheduled_at"))
         self.assertNotIn("scheduled_at", InterviewScheduleRequest.model_fields)
         self.assertNotIn("scheduled_at", InterviewResponse.model_fields)
+
+    def test_invitation_response_without_scheduled_time(self):
+        now = datetime.now(timezone.utc)
+        identifier = ObjectId()
+        response = InterviewService.view({
+            "_id": identifier, "tenant_id": identifier,
+            "application_id": identifier, "job_id": identifier,
+            "candidate_id": identifier, "scheduled_by": identifier,
+            "sent_at": now, "expires_at": now + timedelta(hours=24),
+            "status": "invited", "meeting_url": "https://example.com/interview",
+            "instructions": "",
+        })
+        self.assertEqual(response.status, "invited")
+        self.assertNotIn("scheduled_at", response.model_dump())
+
+    def test_invitation_email_window_is_defined(self):
+        from app.services.interview_service import WINDOW
+        self.assertEqual(WINDOW, timedelta(hours=24))
 
     def test_attendance_does_not_wait_for_scheduled_start(self):
         source = inspect.getsource(InterviewService.check_in)

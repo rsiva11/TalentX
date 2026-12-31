@@ -85,7 +85,7 @@ class InterviewRepository:
         selector = {"tenant_id": tenant_id}
         total = await self.collection.count_documents(selector)
         docs = await self.collection.find(selector).sort(
-            [("scheduled_at", -1), ("_id", -1)]
+            [("sent_at", -1), ("_id", -1)]
         ).skip(offset).limit(limit).to_list(length=limit)
         return docs, total
 

@@ -43,7 +43,6 @@ class InterviewResponse(BaseResponse):
     job_id: ObjectIdString
     candidate_id: ObjectIdString
     scheduled_by: ObjectIdString
-    scheduled_at: datetime
     sent_at: datetime | None = None
     expires_at: datetime | None = None
     status: InterviewStatus
