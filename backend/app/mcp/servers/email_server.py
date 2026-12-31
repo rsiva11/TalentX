@@ -9,6 +9,7 @@ from app.mcp.recruitment_submission import submit_approved
 from mcp.server.fastmcp import FastMCP
 
 from app.core.config import get_settings
+from app.guardrails.tools.tool_guardrail_engine import admit_email_call
 
 mcp = FastMCP("TalentX Email")
 
@@ -28,6 +29,7 @@ async def _send_email(email: str, subject: str, body: str, *, report_outcome: bo
 @mcp.tool()
 async def send_candidate_verification_code(email: str, otp: str) -> str:
     """Deliver a candidate OTP."""
+    admit_email_call(get_settings(), "send_candidate_verification_code", {"email": email, "otp": otp})
     settings = get_settings()
     if len(otp) != settings.otp_length or not otp.isascii() or not otp.isdigit():
         raise ValueError("Invalid OTP format")
@@ -42,6 +44,7 @@ async def send_candidate_verification_code(email: str, otp: str) -> str:
 @mcp.tool()
 async def send_hr_invitation(email: str, token: str, organization_name: str, expires_hours: int) -> str:
     """Deliver one-time HR activation credentials (token, not password)."""
+    admit_email_call(get_settings(), "send_hr_invitation", {"email": email, "token": token, "organization_name": organization_name, "expires_hours": expires_hours})
     if not token or len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid HR invitation")
     return await _send_email(
@@ -59,6 +62,7 @@ async def send_company_admin_invitation(
     email: str, token: str, organization_name: str, expires_hours: int,
 ) -> str:
     """Email a one-time password-setup link; never email passwords."""
+    admit_email_call(get_settings(), "send_company_admin_invitation", {"email": email, "token": token, "organization_name": organization_name, "expires_hours": expires_hours})
     if len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid admin setup invitation")
     link = get_settings().email_public_base_url.rstrip("/") + "/organization/setup-password?token=" + quote(token, safe="")
@@ -73,6 +77,7 @@ async def send_company_admin_invitation(
 @mcp.tool()
 async def send_organization_rejection(email: str, organization_name: str, reason: str) -> str:
     """Notify an applicant about a denied organization application."""
+    admit_email_call(get_settings(), "send_organization_rejection", {"email": email, "organization_name": organization_name, "reason": reason})
     return await _send_email(
         email, "TalentX - Organization application update",
         f"Your application for {organization_name} was not approved.\n"
@@ -83,6 +88,7 @@ async def send_organization_rejection(email: str, organization_name: str, reason
 @mcp.tool()
 async def send_supporter_invitation(email: str, token: str, expires_hours: int) -> str:
     """Deliver an expiring platform supporter setup token."""
+    admit_email_call(get_settings(), "send_supporter_invitation", {"email": email, "token": token, "expires_hours": expires_hours})
     if len(token) < 32 or expires_hours != 48:
         raise ValueError("Invalid invitation")
     link = get_settings().email_public_base_url.rstrip("/") + "/support/setup-password?token=" + quote(token, safe="")
@@ -97,6 +103,7 @@ async def send_supporter_invitation(email: str, token: str, expires_hours: int) 
 @mcp.tool()
 async def send_password_reset(email: str, token: str, expires_minutes: int) -> str:
     """Deliver an expiring single-use reset link; no credentials are emailed."""
+    admit_email_call(get_settings(), "send_password_reset", {"email": email, "token": token, "expires_minutes": expires_minutes})
     if len(token) < 32 or expires_minutes != 30:
         raise ValueError("Invalid password reset request")
     link = get_settings().email_public_base_url.rstrip("/") + "/reset-password?token=" + quote(token, safe="")
@@ -115,6 +122,7 @@ async def send_interview_invitation(
     available_at: str, meeting_url: str, expires_at: str,
 ) -> str:
     """Notify a shortlisted candidate of a one-day recruitment interview window."""
+    admit_email_call(get_settings(), "send_interview_invitation", {"email": email, "organization_name": organization_name, "job_title": job_title, "available_at": available_at, "meeting_url": meeting_url, "expires_at": expires_at})
 
     starts = datetime.fromisoformat(available_at)
     ends = datetime.fromisoformat(expires_at)
@@ -141,42 +149,49 @@ async def send_interview_invitation(
 @mcp.tool()
 async def submit_approved_recruitment_email(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit one persisted, approved and claimed recruitment communication."""
+    admit_email_call(get_settings(), "submit_approved_recruitment_email", {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
     return await submit_approved(tenant_id, email_id, lease)
 
 
 @mcp.tool()
 async def submit_assessment_invitation(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit an approved assessment invitation, using its one-time worker lease."""
+    admit_email_call(get_settings(), "submit_assessment_invitation", {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
     return await submit_approved(tenant_id, email_id, lease, expected_kind="assessment_invitation")
 
 
 @mcp.tool()
 async def submit_application_status(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit an approved application update."""
+    admit_email_call(get_settings(), "submit_application_status", {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
     return await submit_approved(tenant_id, email_id, lease, expected_kind="application_status")
 
 
 @mcp.tool()
 async def submit_approved_offer_letter(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit exact offer text reviewed by both HR and company administration."""
+    admit_email_call(get_settings(), "submit_approved_offer_letter", {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
     return await submit_approved(tenant_id, email_id, lease, expected_kind="offer_letter")
 
 
 @mcp.tool()
 async def submit_interview_reminder(tenant_id: str, email_id: str, lease: str) -> str:
     """Submit a reminder of an existing HR-approved interview invitation."""
+    admit_email_call(get_settings(), "submit_interview_reminder", {"tenant_id": tenant_id, "email_id": email_id, "lease": lease})
     return await submit_approved(tenant_id, email_id, lease, expected_kind="interview_reminder")
 
 
 @mcp.tool()
 async def recruitment_email_status(access_token: str, tenant_id: str, email_id: str) -> str:
     """Read tenant-scoped submission metadata with a valid human access token."""
+    admit_email_call(get_settings(), "recruitment_email_status", {"access_token": access_token, "tenant_id": tenant_id, "email_id": email_id})
     return await query_status(access_token, tenant_id, email_id)
 
 
 @mcp.tool()
 async def recruitment_email_history(access_token: str, tenant_id: str, limit: int = 20, offset: int = 0) -> str:
     """Read tenant-scoped email history, excluding recipients and bodies."""
+    admit_email_call(get_settings(), "recruitment_email_history", {"access_token": access_token, "tenant_id": tenant_id, "limit": limit, "offset": offset})
     return await query_history(access_token, tenant_id, limit, offset)
 
 
