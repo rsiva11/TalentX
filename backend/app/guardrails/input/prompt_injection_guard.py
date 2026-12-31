@@ -53,7 +53,11 @@ def inspect_fields(value) -> None:
         elif isinstance(item, dict):
             if len(item) > 2048:
                 raise InputGuardrailViolation("INPUT_TOO_COMPLEX")
-            stack.extend((child, depth + 1) for child in item.values())
+            for key, child in item.items():
+                if not isinstance(key, str):
+                    raise InputGuardrailViolation("INPUT_TYPE")
+                stack.append((key, depth + 1))
+                stack.append((child, depth + 1))
         elif isinstance(item, (list, tuple)):
             if len(item) > 2048:
                 raise InputGuardrailViolation("INPUT_TOO_COMPLEX")

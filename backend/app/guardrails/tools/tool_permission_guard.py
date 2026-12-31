@@ -21,6 +21,6 @@ _ALLOWED = {
 
 
 def require_tool_permission(origin, name):
-    if not isinstance(origin, ToolOrigin) or name not in _ALLOWED[origin]:
+    if not isinstance(origin, ToolOrigin) or not isinstance(name, str) or name not in _ALLOWED[origin]:
         record_security_event(SecurityEvent.TOOL_PERMISSION_DENIED)
         raise PermissionError("MCP_TOOL_PERMISSION_DENIED")

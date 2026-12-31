@@ -6,8 +6,8 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo import ReturnDocument
 
 from app.database.collections import CollectionName
-from app.security.candidate_access import candidate_owner_id
-from app.guardrails.recruitment.human_approval_guard import require_reason, candidate_resource_id
+from app.security.candidate_access import candidate_owner_id, candidate_resource_id
+from app.guardrails.recruitment.human_approval_guard import require_reason
  
 
 class ApplicationRepository:
