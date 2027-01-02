@@ -22,6 +22,16 @@ Implementation is not production certification. All pages must pass live role-sp
 | 159 | Department/workforce backend API gap |
 | 160 | Organization-scoped activity/audit backend API gap |
 | 161 | Organization settings and access-control management backend API gap |
-| 162–172 | Platform company review, model catalogue, security audit, support queue present; dashboards and remaining monitoring/management APIs require work |
+| 162 | Platform overview of available API observations |
+| 163 | Company review and invitation resend |
+| 164 | Supporter invitation; company/user directory and account management API gaps |
+| 165 | Recent bounded security audit activity |
+| 166 | Dedicated agent runtime status API gap |
+| 167 | Model catalogue and per-request inference diagnostic; aggregate usage API gap |
+| 168 | MCP operational monitoring API gap |
+| 169 | Guardrail violation review API gap |
+| 170 | Support escalation queue and resolution |
+| 171 | Knowledge management; system configuration and feature flags API gaps |
+| 172 | Bounded audit records and overview; historical platform analytics API gap |
 
 Candidate-only matching and bias audit endpoints must not be called with recruiter tokens or repurposed for automated employment decisions. Do not simulate workforce, analytics or guardrail monitoring using fake data. Counts on the recruitment dashboard are separate API observations, not an atomic snapshot.
