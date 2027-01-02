@@ -24,7 +24,7 @@ Implementation is not production certification. All pages must pass live role-sp
 | 161 | Recruiter membership suspension/reactivation; broader organization settings and custom permissions pending |
 | 162 | Platform overview of available API observations |
 | 163 | Company review and invitation resend |
-| 164 | Supporter invitation; company/user directory and account management API gaps |
+| 164 | Supporter invitations and read-only company/user directories with server filters; account lifecycle controls pending |
 | 165 | Recent bounded security audit activity |
 | 166 | Dedicated agent runtime status API gap |
 | 167 | Model catalogue and per-request inference diagnostic; process-local validated inference totals; persistent fleet aggregation pending |
