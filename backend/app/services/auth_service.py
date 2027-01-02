@@ -126,4 +126,6 @@ class AuthService:
         return CurrentUserResponse(
             id=str(user["_id"]), email=user["email"],
             role=platform_role, memberships=memberships,
+            account_type=user.get("account_type"),
+            email_verified=user.get("email_verified") is True,
         )

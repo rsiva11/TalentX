@@ -36,4 +36,6 @@ class CurrentUserResponse(BaseResponse):
     email: EmailStr
     tenant_id: ObjectIdString | None = None
     role: str | None = None
+    account_type: str | None = None
+    email_verified: bool = False
     memberships: list[MembershipInfo] = Field(default_factory=list)

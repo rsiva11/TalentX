@@ -1,0 +1,4 @@
+import type {ReactNode} from 'react';
+export default function StaffLayout({title,email,sections,section,setSection,onLogout,onSwitch,children}:{title:string;email:string;sections:string[];section:string;setSection:(s:string)=>void;onLogout:()=>void;onSwitch?:()=>void;children:ReactNode}){
+ return <div className="app-shell"><header className="site-header"><span className="brand">Talent<span>X</span></span><nav aria-label="Workspace navigation">{sections.map(s=><button key={s} className={s===section?'':'secondary'} aria-pressed={s===section} onClick={()=>setSection(s)}>{s}</button>)}</nav><div className="header-actions">{onSwitch&&<button className="secondary" onClick={onSwitch}>Switch workspace</button>}<button onClick={onLogout}>Sign out</button></div></header><main><div className="welcome"><p className="eyebrow">{title}</p><h1>{section}</h1><p>{email}</p></div>{children}</main></div>
+}

@@ -1,0 +1,15 @@
+import {useState} from 'react';
+import type {Workspace} from '../config/roles';
+import StaffLayout from '../layouts/StaffLayout';
+import RecruitmentPage from '../pages/staff/RecruitmentPage';
+import CompanyPage from '../pages/staff/CompanyPage';
+import PlatformPage from '../pages/staff/PlatformPage';
+import SupportQueuePage from '../pages/staff/SupportQueuePage';
+const config={hr:{title:'HR workspace',sections:['Jobs','Applications','Support']},company:{title:'Company administration',sections:['Company profile','HR invitations','Jobs','Applications','Support']},admin:{title:'TalentX administration',sections:['Company approvals','Models','Security audit','Support']},supporter:{title:'Support workspace',sections:['Support']}};
+export default function StaffRoutes({workspace,token,email,onLogout,onSwitch}:{workspace:Workspace;token:string;email:string;onLogout:()=>void;onSwitch?:()=>void}){
+ const role=workspace.portal==='candidate'?'supporter':workspace.portal;
+ const settings=config[role];const [section,setSection]=useState(settings.sections[0]);
+ return <StaffLayout title={settings.title} email={email} sections={settings.sections} section={section} setSection={setSection} onLogout={onLogout} onSwitch={onSwitch}>
+ {section==='Support'?<SupportQueuePage key={section} token={token} tenant={workspace.tenant} role={role}/>:role==='admin'?<PlatformPage key={section} token={token} section={section}/>:workspace.tenant&&(section==='Jobs'||section==='Applications')?<RecruitmentPage key={section} token={token} tenant={workspace.tenant} section={section}/>:workspace.tenant&&role==='company'?<CompanyPage key={section} token={token} tenant={workspace.tenant} section={section}/>:<p>No authorized workspace.</p>}
+ </StaffLayout>
+}

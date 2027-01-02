@@ -1,16 +1,23 @@
 import {useEffect,useState} from 'react';
-import {revokeSession,type Session} from './api/client';
-import AuthPage from './pages/candidate/AuthPage';
+import {revokeSession} from './api/client';
+import type {AuthenticatedSession} from './api/session.api';
+import {workspaces,type Workspace} from './config/roles';
+import AuthPage from './pages/auth/AuthPage';
 import CandidateLayout from './layouts/CandidateLayout';
 import CandidateRoutes from './routes/CandidateRoutes';
+import StaffRoutes from './routes/StaffRoutes';
 export default function App(){
- const [session,setSession]=useState<Session|null>(null);
+ const [session,setSession]=useState<AuthenticatedSession|null>(null);
+ const [workspace,setWorkspace]=useState<Workspace|null>(null);
  const [path,setPath]=useState(window.location.pathname);
  useEffect(()=>{const pop=()=>setPath(window.location.pathname);window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
  function navigate(next:string){if(next!==window.location.pathname)window.history.pushState({},'',next);setPath(next);}
- function login(s:Session){setSession(s);if(!['/candidate/profile','/candidate/interviews','/candidate/jobs','/candidate/notifications','/candidate/resumes'].includes(path))navigate('/candidate/jobs');}
- useEffect(()=>{if(!session)return;const timer=window.setTimeout(()=>{setSession(null);void revokeSession(session).catch(()=>undefined);},Math.min(session.expires_in*1000,2147483647));return()=>window.clearTimeout(timer);},[session]);
- function logout(){const previous=session;setSession(null);if(previous)void revokeSession(previous).catch(()=>undefined);}
+ function choose(w:Workspace){setWorkspace(w);navigate(w.portal==='candidate'?'/candidate/jobs':'/'+w.portal);}
+ function login(s:AuthenticatedSession){setSession(s);const available=workspaces(s.identity);if(available.length===1)choose(available[0]);else setWorkspace(null);}
+ useEffect(()=>{if(!session)return;const timer=window.setTimeout(()=>{setSession(null);setWorkspace(null);void revokeSession(session).catch(()=>undefined);},Math.min(session.expires_in*1000,2147483647));return()=>window.clearTimeout(timer);},[session]);
+ function logout(){const previous=session;setSession(null);setWorkspace(null);if(previous)void revokeSession(previous).catch(()=>undefined);}
  if(!session)return <AuthPage onLogin={login}/>;
- return <CandidateLayout path={path} navigate={navigate} onLogout={logout}><CandidateRoutes accessToken={session.access_token} path={path} navigate={navigate}/></CandidateLayout>;
+ if(!workspace)return <main className="login-page"><section className="login-card"><h1>Choose your workspace</h1><p>{session.identity.email}</p>{workspaces(session.identity).map(w=><button key={w.portal+':'+w.tenant} onClick={()=>choose(w)}>{w.portal} {w.tenant}</button>)}{!workspaces(session.identity).length&&<p role="alert">No active workspace is assigned. Contact your administrator.</p>}<button className="secondary" onClick={logout}>Sign out</button></section></main>;
+ if(workspace.portal==='candidate')return <CandidateLayout path={path} navigate={navigate} onLogout={logout}><CandidateRoutes accessToken={session.access_token} path={path} navigate={navigate}/></CandidateLayout>;
+ return <StaffRoutes key={workspace.portal+':'+workspace.tenant} workspace={workspace} token={session.access_token} email={session.identity.email} onLogout={logout} onSwitch={workspaces(session.identity).length>1?()=>setWorkspace(null):undefined}/>;
 }

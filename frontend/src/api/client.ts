@@ -13,7 +13,7 @@ export async function apiRequest<T>(path: string, accessToken: string, options: 
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null) as ApiEnvelope<T> | null;
   if (!response.ok || !payload || payload.success !== true || !('data' in payload)) {
-    throw new ApiError(response.status, response.status === 401 ? 'Please sign in again.' :
+    throw new ApiError(response.status, response.status === 401 ? (path === '/auth/login' ? 'Invalid email or password.' : 'Please sign in again.') :
       response.status === 422 ? 'Check the information entered and try again.' :
       response.status === 429 ? 'Too many requests. Please try again later.' :
       response.status >= 500 ? 'Service temporarily unavailable.' :
