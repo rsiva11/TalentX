@@ -4,8 +4,8 @@ Implementation is not production certification. All pages must pass live role-sp
 
 | Step | Current scope |
 | --- | --- |
-| 129 | Shared login, candidate signup/OTP; reset and renewal pending |
-| 130 | Basic profile; picture, education and experience editors pending |
+| 129 | Shared login, candidate signup/OTP, reset and in-memory renewal wired |
+| 130 | Profile, picture, education, experience and deletion wired |
 | 131–136 | Resume management, ATS, builder, jobs, applications, assessments wired |
 | 137–138 | Mock interview audio upload/playback and transcript; microphone and authorized feedback gaps |
 | 139–140 | Career plan, notifications and support wired |
@@ -19,9 +19,9 @@ Implementation is not production certification. All pages must pass live role-sp
 | 154 | Company application, platform approval/rejection and invitation activation |
 | 155–157 | Company profile, HR invitations and job lifecycle; full employee permission administration pending |
 | 158 | Current recruitment pipeline counts; historical analytics pending |
-| 159 | Department/workforce backend API gap |
-| 160 | Organization-scoped activity/audit backend API gap |
-| 161 | Organization settings and access-control management backend API gap |
+| 159 | Recruiter membership directory and department labels; separate department lifecycle pending |
+| 160 | Organization-scoped audit history wired |
+| 161 | Recruiter membership suspension/reactivation; broader organization settings and custom permissions pending |
 | 162 | Platform overview of available API observations |
 | 163 | Company review and invitation resend |
 | 164 | Supporter invitation; company/user directory and account management API gaps |

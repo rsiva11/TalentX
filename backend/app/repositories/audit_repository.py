@@ -27,6 +27,7 @@ class AuditEvent(StrEnum):
     HR_INVITATION_REVOKED = "hr.invitation.revoked"
     HR_INVITATION_RESENT = "hr.invitation.resent"
     HR_ACTIVATED = "hr.activated"
+    HR_MEMBERSHIP_UPDATED = "hr.membership.updated"
     COMPANY_PROFILE_UPDATED = "company.profile.updated"
     JOB_CREATED = "job.created"
     JOB_UPDATED = "job.updated"
@@ -77,11 +78,11 @@ class AuditRepository:
             "occurred_at": datetime.now(timezone.utc),
         })
 
-    async def latest(self, *, limit: int = 50, offset: int = 0) -> list[dict]:
+    async def latest(self, *, limit: int = 50, offset: int = 0, tenant_id: ObjectId | None = None) -> list[dict]:
         if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
             raise ValueError("Invalid audit page")
         cursor = self.collection.find(
-            {}, projection={"event": 1, "actor_id": 1, "target_id": 1,
+            {"tenant_id": tenant_id} if tenant_id is not None else {}, projection={"event": 1, "actor_id": 1, "target_id": 1,
                            "tenant_id": 1, "occurred_at": 1},
         ).sort([("occurred_at", -1), ("_id", -1)]).skip(offset).limit(limit)
         return await cursor.to_list(length=limit)

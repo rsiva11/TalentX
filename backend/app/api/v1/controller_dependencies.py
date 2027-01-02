@@ -1,5 +1,7 @@
 """FastAPI controller composition root; feature routes never construct domain services."""
 
+from app.controllers.workforce_controller import WorkforceController
+from app.services.workforce_service import WorkforceService
 from app.controllers.recruitment_email_controller import RecruitmentEmailController
 from app.services.recruitment_email_service import RecruitmentEmailService
 from app.controllers.application_controller import ApplicationController
@@ -192,3 +194,7 @@ def provide_workflow_controller(db: MongoDBDependency) -> WorkflowController:
 
 def provide_recruitment_email_controller(db: MongoDBDependency) -> RecruitmentEmailController:
     return RecruitmentEmailController(RecruitmentEmailService(db))
+
+
+def provide_workforce_controller(db: MongoDBDependency) -> WorkforceController:
+    return WorkforceController(WorkforceService(db))

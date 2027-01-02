@@ -1,5 +1,6 @@
 from fastapi import APIRouter 
 
+from app.api.v1.routes.workforce_routes import router as workforce_router
 from app.api.v1.system import router as system_router
 from app.api.v1.routes.auth_routes import router as auth_router
 from app.api.v1.routes.candidate_routes import router as candidate_router
@@ -74,3 +75,5 @@ api_router.include_router(job_description_router)
 api_router.include_router(workflow_router)
 
 api_router.include_router(recruitment_email_router)
+
+api_router.include_router(workforce_router)

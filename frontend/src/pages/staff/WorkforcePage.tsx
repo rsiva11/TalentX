@@ -1,0 +1,13 @@
+import {useCallback,useState} from 'react';
+import {workforceApi,type StaffMember} from '../../api/workforce.api';
+import {useResource} from '../../hooks/useResource';
+import {useAction} from '../../hooks/useAction';
+import ActionStatus from '../../components/ActionStatus';
+export default function WorkforcePage({token,tenant}:{token:string;tenant:string}){
+ const [offset,setOffset]=useState(0),[rev,refresh]=useState(0),[selected,setSelected]=useState<StaffMember|null>(null);
+ const a=useAction(),list=useResource(useCallback(()=>workforceApi.list(token,tenant,offset),[token,tenant,offset]),rev);
+ return <section><p>Manage recruitment employees in your organization. Suspension removes the employee's organization access, not their account or other memberships.</p><ActionStatus {...a}/>{list.error&&<p className="error" role="alert">{list.error}</p>}<button className="secondary" disabled={a.busy||list.loading} onClick={()=>refresh(n=>n+1)}>Refresh workforce</button>{list.loading&&<p role="status">Loading workforce…</p>}{list.data?.total===0&&<p>No recruiter memberships.</p>}
+ <div className="job-grid">{list.data?.members.map(m=><article className="job-card" key={m.id}><h3>{m.full_name||m.email}</h3><p>{m.email}</p><p>Department: {m.department||'Unassigned'}</p><p>Recruiter · {m.status}</p><button disabled={a.busy} onClick={()=>setSelected({...m})}>Manage membership</button></article>)}</div>
+ {list.data&&<div className="pagination"><button disabled={!offset||a.busy} onClick={()=>{setSelected(null);setOffset(n=>Math.max(0,n-20))}}>Previous</button><span>{list.data.total} memberships</span><button disabled={offset+20>=list.data.total||offset+20>10000||a.busy} onClick={()=>{setSelected(null);setOffset(n=>n+20)}}>Next</button></div>}
+ {selected&&<form className="portal-card profile-form" onSubmit={e=>{e.preventDefault();if(!window.confirm('Save organization membership changes?'))return;void a.run(async()=>{await workforceApi.update(token,tenant,selected);setSelected(null);refresh(n=>n+1);a.setNotice('Membership updated.')})}}><h2>{selected.full_name||selected.email}</h2><label>Department<input maxLength={120} value={selected.department} disabled={a.busy} onChange={e=>setSelected(v=>v?{...v,department:e.target.value}:null)}/></label><label>Organization access<select value={selected.status} disabled={a.busy} onChange={e=>setSelected(v=>v?{...v,status:e.target.value as StaffMember['status']}:null)}><option value="active">Active</option><option value="suspended">Suspended</option></select></label><button disabled={a.busy}>Save membership</button><button type="button" className="secondary" disabled={a.busy} onClick={()=>setSelected(null)}>Cancel</button></form>}</section>
+}
