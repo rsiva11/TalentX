@@ -7,10 +7,10 @@ Implementation is not production certification. All pages must pass live role-sp
 | 129 | Shared login, candidate signup/OTP, reset and in-memory renewal wired |
 | 130 | Profile, picture, education, experience and deletion wired |
 | 131–136 | Resume management, ATS, builder, jobs, applications, assessments wired |
-| 137–138 | Mock interview audio upload/playback and transcript; microphone and authorized feedback gaps |
+| 137–138 | Mock interview microphone recording, audio upload/playback and transcript; feedback gap remains |
 | 139–140 | Career plan, notifications and support wired |
 | 141 | HR dashboard current counts |
-| 142 | Job lifecycle; AI description editor and full compensation fields pending |
+| 142 | Job lifecycle and experience-based AI description editor with compensation fields and human-reviewed draft creation; ordinary job editor fields remain partial |
 | 143 | Server-filtered applications, details and human status changes |
 | 144–145 | HR evidence reports; dedicated authorized matching/ranking and fairness reporting not exposed by existing HR routes |
 | 146–151 | Assessments, interview scheduling/feedback, evidence, independent hiring and email approvals wired |
