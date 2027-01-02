@@ -1,6 +1,6 @@
 import {useEffect,useState,type ReactNode} from 'react';
 export default function CandidateLayout({children,onLogout,path,navigate}:{children:ReactNode;onLogout:()=>void;path:string;navigate:(path:string)=>void}){
- const links=[['Find jobs','/candidate/jobs'],['My profile','/candidate/profile'],['My resumes','/candidate/resumes'],['Interviews','/candidate/interviews'],['Notifications','/candidate/notifications']];
+ const links=[['Find jobs','/candidate/jobs'],['My profile','/candidate/profile'],['My resumes','/candidate/resumes'],['Interviews','/candidate/interviews'],['ATS','/candidate/ats'],['Resume builder','/candidate/builder'],['Recommendations','/candidate/recommendations'],['Applications','/candidate/applications'],['AI practice','/candidate/mock-interview'],['Career Coach','/candidate/career'],['Notifications','/candidate/notifications'],['Support','/candidate/support']];
  const [menu,setMenu]=useState(false);
  useEffect(()=>setMenu(false),[path]);
  return <div className="app-shell"><header className="site-header"><a className="brand" href="/candidate/jobs" onClick={e=>{e.preventDefault();navigate('/candidate/jobs')}}>Talent<span>X</span></a>

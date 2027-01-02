@@ -1,0 +1,1 @@
+export default function ActionStatus({busy,error,notice}:{busy:boolean;error:string;notice:string}){return <>{busy&&<p role="status">Working…</p>}{error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}</>}
