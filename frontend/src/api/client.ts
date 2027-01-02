@@ -22,7 +22,9 @@ export async function apiRequest<T>(path: string, accessToken: string, options: 
   return payload.data;
 }
 export interface Session { access_token: string; refresh_token: string; expires_in: number }
-export interface Profile { headline: string; summary: string; bio: string; location: string; open_to_work: boolean; skills: string[] }
+export interface Education {institution:string;qualification:string;field_of_study:string;start_date:string;end_date:string;description:string}
+export interface Experience {company:string;job_title:string;start_date:string;end_date:string;is_current:boolean;description:string}
+export interface Profile { headline: string; summary: string; bio: string; location: string; open_to_work: boolean; skills: string[]; education?:Education[]; experience?:Experience[]; profile_picture_id?:string|null }
 export async function candidateSession(email: string, password: string): Promise<Session> {
   const session = await apiRequest<Session>('/auth/login', '', { method: 'POST', body: JSON.stringify({ email, password }) });
   try {
