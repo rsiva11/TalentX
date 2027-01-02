@@ -26,7 +26,7 @@ Implementation is not production certification. All pages must pass live role-sp
 | 163 | Company review and invitation resend |
 | 164 | Supporter invitations and read-only company/user directories with server filters; account lifecycle controls pending |
 | 165 | Recent bounded security audit activity |
-| 166 | Dedicated agent runtime status API gap |
+| 166 | All 12 specialist agents instrumented for process-local method counts, active calls, outcomes and elapsed time; durable aggregation pending |
 | 167 | Model catalogue and per-request inference diagnostic; process-local validated inference totals; persistent fleet aggregation pending |
 | 168 | Process-local MCP outcomes and enable flags; cross-process health pending |
 | 169 | Recent process-local guardrail events; durable review workflow pending |

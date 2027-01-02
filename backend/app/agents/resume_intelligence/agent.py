@@ -2,9 +2,13 @@
 from app.agents.resume_intelligence.prompts import BUILDING_TIPS, classify_topic
 from app.agents.resume_intelligence.schemas import ResumeChatResponse
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class ResumeIntelligenceAgent:
     @staticmethod
+    @monitor_agent("resume_intelligence")
     def reply(question: str, *, resume_id: str, job_id: str | None,
               ats, career_plan=None) -> ResumeChatResponse:
         topic = classify_topic(question)

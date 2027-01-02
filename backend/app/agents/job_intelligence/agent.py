@@ -8,9 +8,13 @@ from app.knowledge_graph.skill_extractor import extract_job_skills
 from app.knowledge_graph.skill_gap import classify_requirements
 from app.knowledge_graph.skill_matching import normalize_skill
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class JobIntelligenceAgent:
     @staticmethod
+    @monitor_agent("job_intelligence")
     def analyze(job: dict) -> JobSkillInsight:
         declared = list(job.get("required_skills") or [])[:40]
         extracted = extract_job_skills(job.get("description") or "")
@@ -33,6 +37,7 @@ class JobIntelligenceAgent:
         )
 
     @staticmethod
+    @monitor_agent("job_intelligence")
     def sample(jobs: list[dict], available: int) -> JobSkillSample:
         counts = Counter()
         for job in jobs:
@@ -48,6 +53,7 @@ class JobIntelligenceAgent:
         )
 
     @staticmethod
+    @monitor_agent("job_intelligence")
     def suggestions(resume_id, candidate_skills: list[str], jobs: list[dict],
                     available: int, limit: int) -> CandidateJobSuggestions:
         ranked = []

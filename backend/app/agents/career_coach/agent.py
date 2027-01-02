@@ -4,12 +4,16 @@ from app.agents.career_coach.schemas import CareerPlan, LearningAction, SkillGap
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.knowledge_graph.skill_gap import classify_requirements
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class CareerCoachAgent:
     def __init__(self, resumes, jobs):
         self.resumes = resumes
         self.jobs = jobs
 
+    @monitor_agent("career_coach")
     async def plan(self, candidate_id, resume_id, job_id) -> CareerPlan:
         record = await self.resumes.get(candidate_id, resume_id)
         if record is None:

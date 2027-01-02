@@ -5,7 +5,18 @@ class GuardrailEvent(BaseResponse):
     event: str
     timestamp: str
 
+class AgentMetric(BaseResponse):
+    name: str
+    started: int
+    active: int
+    succeeded: int
+    failed: int
+    cancelled: int
+    duration_seconds: float
+    last_finished_at: str | None = None
+
 class MonitoringSnapshot(BaseResponse):
+    agents: list[AgentMetric]
     scope: str
     started_at: str
     counts: dict[str, int]

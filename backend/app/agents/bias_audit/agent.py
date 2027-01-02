@@ -2,6 +2,9 @@
 from app.core.exceptions import NotFoundException
 from app.guardrails.recruitment.fairness_guard import audit_match_evidence
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class BiasAuditAgent:
     def __init__(self, selection_agent, resumes, jobs):
@@ -9,6 +12,7 @@ class BiasAuditAgent:
         self.resumes = resumes
         self.jobs = jobs
 
+    @monitor_agent("bias_audit")
     async def run(self, candidate_id, resume_id, job_id):
         # Selection agent enforces resume ownership, published job and private
         # candidate-scoped vector retrieval.

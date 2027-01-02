@@ -14,6 +14,9 @@ MAX_AGENT_TEXT = 12000
 _EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 _PHONE = re.compile(r"(?<![\w\d])(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)[ .-]?)?\d(?:[ .-]?\d){9,13}(?![\w\d])")
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 def searchable_skills(profile: ResumeProfile) -> str:
     """Never index resumes, names, contact details or unreviewed freeform summaries."""
@@ -38,6 +41,7 @@ class ResumeProcessingAgent:
         self.gateway = gateway
         self.vector_store = vector_store
 
+    @monitor_agent("resume_processing")
     async def run(self, candidate_id: ObjectId, resume_id: ObjectId, *, known_name: str = "") -> ResumeProfile:
         """Caller must authenticate candidate_id; vectors remain private to that ID."""
         record = await self.repository.get(candidate_id, resume_id)

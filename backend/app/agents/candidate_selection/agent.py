@@ -2,6 +2,9 @@
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.engines.matching_engine import score_match
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class CandidateSelectionAgent:
     def __init__(self, resumes, jobs, vector_store):
@@ -9,6 +12,7 @@ class CandidateSelectionAgent:
         self.jobs = jobs
         self.vector_store = vector_store
 
+    @monitor_agent("candidate_selection")
     async def preview(self, candidate_id, resume_id, job_id):
         record = await self.resumes.get(candidate_id, resume_id)
         if record is None:

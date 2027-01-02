@@ -5,6 +5,10 @@ from app.agents.debate_panel.collaboration_evaluator import evaluate_collaborati
 from app.agents.debate_panel.skeptical_auditor import audit_reports
 from app.agents.debate_panel.moderator import moderate
 
+from app.observability.agent_metrics import monitor_agent
+
+
+@monitor_agent("debate_panel")
 def evaluate_panel(evidence: PanelEvidence) -> PanelReport:
     technical = evaluate_technical(evidence)
     collaboration = evaluate_collaboration(evidence)

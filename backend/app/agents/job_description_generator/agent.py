@@ -12,11 +12,15 @@ UNSAFE = re.compile(
     r"must be (?:male|female)|unmarried only)\b", re.I
 )
 
+from app.observability.agent_metrics import monitor_agent
+
+
 
 class JobDescriptionGeneratorAgent:
     def __init__(self, gateway):
         self.gateway = gateway
 
+    @monitor_agent("job_description_generator")
     async def generate(self, body) -> GeneratedJobPreview:
         proposal, _ = await self.gateway.generate_json(
             job_generation_prompt(body), GeneratedJobContent,

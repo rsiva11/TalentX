@@ -7,10 +7,14 @@ from app.agents.knowledge_assistant.schemas import GroundedDraft
 
 INSUFFICIENT = "Insufficient verified knowledge to answer this question."
 
+from app.observability.agent_metrics import monitor_agent
+
+
 class KnowledgeAssistantAgent:
     def __init__(self, gateway):
         self.gateway = gateway
 
+    @monitor_agent("knowledge_assistant")
     async def answer(self, question: str, evidence: list[dict]) -> GroundedDraft:
         inspect_untrusted_text(question)
         evidence = [item for item in evidence if safe_evidence(item)
