@@ -1,57 +1,44 @@
-/** Minimal shared API wrapper; no credentials persisted to browser storage. */
-const API_ROOT = '/api/v1';
+import { API_ROOT } from '../config/env';
 
-export interface ApiEnvelope<T> {
-  success: boolean;
-  message: string;
-  data: T;
+export interface ApiEnvelope<T> { success: boolean; message: string; data: T }
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); this.name = 'ApiError'; }
 }
-
-export async function apiRequest<T>(
-  path: string,
-  accessToken: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const response = await fetch(API_ROOT + path, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      Authorization: 'Bearer ' + accessToken,
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
-    },
-  });
-  const payload = await response.json().catch(() => null) as
-    | ApiEnvelope<T>
-    | { message?: string }
-    | null;
-  if (!response.ok || !payload || !('data' in payload)) {
-    throw new Error(payload?.message || 'Unable to complete request');
+export async function apiRequest<T>(path: string, accessToken: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
+  if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
+  if (typeof options.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(API_ROOT + path, { ...options, headers, cache: 'no-store', credentials: 'omit', redirect: 'error' });
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json().catch(() => null) as ApiEnvelope<T> | null;
+  if (!response.ok || !payload || payload.success !== true || !('data' in payload)) {
+    throw new ApiError(response.status, response.status === 401 ? 'Please sign in again.' :
+      response.status === 422 ? 'Check the information entered and try again.' :
+      response.status === 429 ? 'Too many requests. Please try again later.' :
+      response.status >= 500 ? 'Service temporarily unavailable.' :
+      typeof payload?.message === 'string' ? payload.message : 'Unable to complete request.');
   }
   return payload.data;
 }
-
+export interface Session { access_token: string; refresh_token: string; expires_in: number }
+export interface Profile { headline: string; summary: string; bio: string; location: string; open_to_work: boolean; skills: string[] }
+export async function candidateSession(email: string, password: string): Promise<Session> {
+  const session = await apiRequest<Session>('/auth/login', '', { method: 'POST', body: JSON.stringify({ email, password }) });
+  try {
+    // A missing profile is allowed; the server still performs the candidate identity check.
+    await apiRequest<Profile>('/candidates/profile', session.access_token).catch(e => {
+      if (!(e instanceof ApiError && e.status === 404)) throw e;
+    });
+    return session;
+  } catch (e) {
+    await revokeSession(session).catch(() => undefined);
+    throw e;
+  }
+}
+export async function revokeSession(session: Session): Promise<void> {
+  await apiRequest('/auth/logout', '', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) });
+}
 export async function candidateLogin(email: string, password: string): Promise<string> {
-  const response = await fetch(API_ROOT + '/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const result = await response.json().catch(() => null) as
-    | { data?: { access_token?: string }; message?: string } | null;
-  if (!response.ok || !result?.data?.access_token) {
-    throw new Error(result?.message || 'Could not sign in');
-  }
-  const token = result.data.access_token;
-  // Require a candidate account: avoid displaying recruiter screens on this shell.
-  const user = await apiRequest<{ role?: string | null; memberships?: Array<{ role: string }> }>(
-    '/auth/me', token,
-  );
-  if (user.role && user.role !== 'candidate') {
-    throw new Error('This interview page is for candidate accounts only');
-  }
-  if (user.memberships?.some(m => m.role === 'recruiter' || m.role === 'organization_admin')) {
-    throw new Error('This interview page is for candidate accounts only');
-  }
-  return token;
+  return (await candidateSession(email, password)).access_token;
 }

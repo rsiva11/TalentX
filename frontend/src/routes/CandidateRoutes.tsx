@@ -1,5 +1,10 @@
 import InterviewsPage from '../pages/candidate/InterviewsPage';
-
-export default function CandidateRoutes({ accessToken }: { accessToken: string }) {
-  return <InterviewsPage accessToken={accessToken} />;
+import ProfilePage from '../pages/candidate/ProfilePage';
+import DashboardPage from '../pages/candidate/DashboardPage';
+import NotificationsPage from '../pages/candidate/NotificationsPage';
+export default function CandidateRoutes({accessToken,path,navigate}:{accessToken:string;path:string;navigate:(path:string)=>void}){
+ if(path==='/candidate/interviews')return <InterviewsPage accessToken={accessToken}/>;
+ if(path==='/candidate/profile')return <ProfilePage accessToken={accessToken}/>;
+ if(path==='/candidate/notifications')return <NotificationsPage accessToken={accessToken}/>;
+ return <DashboardPage accessToken={accessToken} navigate={navigate}/>;
 }
