@@ -27,9 +27,9 @@ Implementation is not production certification. All pages must pass live role-sp
 | 164 | Supporter invitation; company/user directory and account management API gaps |
 | 165 | Recent bounded security audit activity |
 | 166 | Dedicated agent runtime status API gap |
-| 167 | Model catalogue and per-request inference diagnostic; aggregate usage API gap |
-| 168 | MCP operational monitoring API gap |
-| 169 | Guardrail violation review API gap |
+| 167 | Model catalogue and per-request inference diagnostic; process-local validated inference totals; persistent fleet aggregation pending |
+| 168 | Process-local MCP outcomes and enable flags; cross-process health pending |
+| 169 | Recent process-local guardrail events; durable review workflow pending |
 | 170 | Support escalation queue and resolution |
 | 171 | Knowledge management; system configuration and feature flags API gaps |
 | 172 | Bounded audit records and overview; historical platform analytics API gap |

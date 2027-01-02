@@ -15,6 +15,8 @@ from app.guardrails.tools.tool_timeout_guard import bounded_timeout
 from app.guardrails.tools.tool_permission_guard import ToolOrigin, require_tool_permission
 from app.mcp.security.tool_guard import PERMIT_ENV, issue_permit
 
+from app.observability.runtime_metrics import record_mcp
+
 async def _call(name: str, arguments: dict, *, origin: ToolOrigin | None):
     settings = get_settings()
     arguments = admit_email_call(settings, name, arguments)
@@ -48,9 +50,14 @@ async def call_email_tool(name: str, arguments: dict, *, origin: ToolOrigin | No
     require_tool(name)
     if name not in EMAIL_TOOLS:
         raise ValueError("Email submission tool not allowed")
-    value = await _call(name, arguments, origin=origin)
-    if value not in {"sent", "accepted", "retryable", "failed", "unknown"}:
-        raise RuntimeError("Unexpected MCP email outcome")
+    try:
+        value = await _call(name, arguments, origin=origin)
+        if value not in {"sent", "accepted", "retryable", "failed", "unknown"}:
+            raise RuntimeError("Unexpected MCP email outcome")
+    except Exception:
+        record_mcp("submission_exception")
+        raise
+    record_mcp(value)
     return value
 
 
@@ -59,4 +66,10 @@ async def call_email_query(name: str, arguments: dict):
     require_tool(name)
     if name not in EMAIL_QUERY_TOOLS:
         raise ValueError("Email query tool not allowed")
-    return await _call(name, arguments, origin=ToolOrigin.HUMAN_QUERY)
+    try:
+        value = await _call(name, arguments, origin=ToolOrigin.HUMAN_QUERY)
+    except Exception:
+        record_mcp("query_failed")
+        raise
+    record_mcp("query_completed")
+    return value

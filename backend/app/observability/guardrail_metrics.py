@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from uuid import UUID
 
+from app.observability.runtime_metrics import record_guardrail
+
 logger = logging.getLogger("talentx.security")
 request_correlation = ContextVar("security_request_correlation", default=None)
 
@@ -31,6 +33,7 @@ def record_security_event(event: SecurityEvent) -> None:
     """Fixed event names only. Do not accept messages, IDs or raw exceptions."""
     if not isinstance(event, SecurityEvent):
         return
+    record_guardrail(event.value)
     payload = {"event": event.value, "timestamp": datetime.now(timezone.utc).isoformat(),
                "outcome": "blocked_or_flagged"}
     correlation = request_correlation.get()

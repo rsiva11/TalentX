@@ -1,5 +1,7 @@
 """FastAPI controller composition root; feature routes never construct domain services."""
 
+from app.controllers.monitoring_controller import MonitoringController
+from app.services.monitoring_service import MonitoringService
 from app.controllers.workforce_controller import WorkforceController
 from app.services.workforce_service import WorkforceService
 from app.controllers.recruitment_email_controller import RecruitmentEmailController
@@ -198,3 +200,7 @@ def provide_recruitment_email_controller(db: MongoDBDependency) -> RecruitmentEm
 
 def provide_workforce_controller(db: MongoDBDependency) -> WorkforceController:
     return WorkforceController(WorkforceService(db))
+
+
+def provide_monitoring_controller(db: MongoDBDependency) -> MonitoringController:
+    return MonitoringController(MonitoringService(db))

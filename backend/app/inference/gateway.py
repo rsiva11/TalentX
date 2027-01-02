@@ -22,6 +22,8 @@ from app.inference.providers.smollm_provider import SmolLMProvider
 from app.inference.quality.output_validator import json_instruction, parse_json_response
 from app.inference.quality.retry_policy import backoff, is_memory_exhaustion
 
+from app.observability.runtime_metrics import record_inference
+
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -38,8 +40,13 @@ class InferenceGateway:
         self, prompt: str, *, complexity: Complexity | None = None,
         max_new_tokens: int | None = None,
     ) -> GenerationResult:
-        result = await self._generate(prompt, complexity=complexity, max_new_tokens=max_new_tokens)
-        require_minimized_output(result.text)
+        try:
+            result = await self._generate(prompt, complexity=complexity, max_new_tokens=max_new_tokens)
+            require_minimized_output(result.text)
+        except Exception:
+            record_inference(outcome="failed")
+            raise
+        record_inference(result)
         return result
 
     async def _generate(
@@ -108,9 +115,14 @@ class InferenceGateway:
         self, prompt: str, schema: type[T], *,
         complexity: Complexity | None = None,
     ) -> tuple[T, GenerationResult]:
-        enforce_input_guardrails(prompt, max_chars=self.manager.settings.inference_max_input_chars)
-        constrained = prompt + "\n\n" + json_instruction(schema)
-        result = await self._generate(constrained, complexity=complexity)
-        parsed = parse_json_response(result.text, schema)
-        require_minimized_output(parsed.model_dump(mode="json"))
+        try:
+            enforce_input_guardrails(prompt, max_chars=self.manager.settings.inference_max_input_chars)
+            constrained = prompt + "\n\n" + json_instruction(schema)
+            result = await self._generate(constrained, complexity=complexity)
+            parsed = parse_json_response(result.text, schema)
+            require_minimized_output(parsed.model_dump(mode="json"))
+        except Exception:
+            record_inference(outcome="failed")
+            raise
+        record_inference(result)
         return parsed, result
