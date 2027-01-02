@@ -1,7 +1,9 @@
+import OrganizationOnboardingPage from './OrganizationOnboardingPage';
 import { useState, type FormEvent } from 'react';
 import { signIn, type AuthenticatedSession } from '../../api/session.api';
 import { registerCandidate, verifyCandidate } from '../../api/auth.api';
 export default function AuthPage({onLogin}:{onLogin:(session:AuthenticatedSession)=>void}) {
+ const [organization,setOrganization]=useState(false);
  const [mode,setMode]=useState<'login'|'register'|'verify'>('login');
  const [email,setEmail]=useState(''), [name,setName]=useState(''), [password,setPassword]=useState(''), [otp,setOtp]=useState('');
  const [showPassword,setShowPassword]=useState(false);
@@ -14,6 +16,7 @@ export default function AuthPage({onLogin}:{onLogin:(session:AuthenticatedSessio
   else {const s=await signIn(email,password);setPassword('');onLogin(s);}
  }catch(e){setError(e instanceof Error?e.message:'Request failed.');}finally{setBusy(false);}
  }
+ if(organization)return <OrganizationOnboardingPage onBack={()=>setOrganization(false)}/>;
  return <main className="login-page"><section className="auth-intro"><span className="brand">Talent<span>X</span></span><h1>Your next chapter starts here.</h1><p>One secure workspace for talent, recruitment and organization management.</p></section>
  <form className="login-card" onSubmit={e=>void submit(e)}><h2>{mode==='login'?'Welcome back':mode==='register'?'Create candidate account':'Verify your email'}</h2>
  {mode==='register'&&<><label htmlFor="name">Full name</label><input id="name" autoComplete="name" minLength={2} maxLength={120} required value={name} onChange={e=>setName(e.target.value)}/></>}
@@ -23,5 +26,6 @@ export default function AuthPage({onLogin}:{onLogin:(session:AuthenticatedSessio
  <button disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':'Verify email'}</button>
  <button type="button" className="secondary" disabled={busy} onClick={()=>change(mode==='login'?'register':'login')}>{mode==='login'?'Create candidate account':'Back to sign in'}</button>
  {mode!=='verify'&&<button type="button" className="text-button" disabled={busy} onClick={()=>change('verify')}>Already have a verification code?</button>}
+ {mode==='login'&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setPassword('');setShowPassword(false);setOrganization(true)}}>Company application or staff invitation</button>}
  </form></main>
 }
