@@ -7,3 +7,6 @@ class MonitoringController:
 
     async def get(self, token):
         return success_response(await self.service.get(token))
+
+    async def history(self, token, hours, limit, offset):
+        return success_response(await self.service.history(token, hours, limit, offset))

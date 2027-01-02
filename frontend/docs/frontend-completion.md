@@ -26,12 +26,12 @@ Implementation is not production certification. All pages must pass live role-sp
 | 163 | Company review and invitation resend |
 | 164 | Supporter invitations and read-only company/user directories with server filters; account lifecycle controls pending |
 | 165 | Recent bounded security audit activity |
-| 166 | All 12 specialist agents instrumented for process-local method counts, active calls, outcomes and elapsed time; durable aggregation pending |
-| 167 | Model catalogue and per-request inference diagnostic; process-local validated inference totals; persistent fleet aggregation pending |
-| 168 | Process-local MCP outcomes and enable flags; cross-process health pending |
-| 169 | Recent process-local guardrail events; durable review workflow pending |
+| 166 | All 12 specialist agents instrumented for process-local method counts, active calls, outcomes and elapsed time; MongoDB worker snapshots retained seven days; fleet aggregation pending |
+| 167 | Model catalogue and per-request inference diagnostic; process-local validated inference totals; historical worker snapshots; fleet aggregation pending |
+| 168 | Process-local MCP outcomes and enable flags; historical worker snapshots; cross-process health pending |
+| 169 | Recent process-local guardrail events; historical snapshots; durable individual-event review workflow pending |
 | 170 | Support escalation queue and resolution |
 | 171 | Knowledge management; system configuration and feature flags API gaps |
-| 172 | Bounded audit records and overview; historical platform analytics API gap |
+| 172 | Bounded audit records and overview; historical runtime snapshot API and UI; historical recruitment analytics pending |
 
 Candidate-only matching and bias audit endpoints must not be called with recruiter tokens or repurposed for automated employment decisions. Do not simulate workforce, analytics or guardrail monitoring using fake data. Counts on the recruitment dashboard are separate API observations, not an atomic snapshot.

@@ -8,7 +8,8 @@ from contextlib import asynccontextmanager, AsyncExitStack
 from fastapi import FastAPI
 
 from app.core.config import get_settings
-from app.core.database import connect_db, close_db
+from app.core.database import connect_db, close_db, get_database
+from app.observability.telemetry_persistence import TelemetryPersistence
 from app.database.redis import redis_manager
 from app.orchestration.checkpoint_manager import close_checkpoint_saver
 
@@ -50,6 +51,10 @@ async def lifespan(app: FastAPI):
             )
 
             logger.info("Redis initialization completed")
+
+            telemetry = TelemetryPersistence(get_database())
+            await telemetry.start()
+            stack.push_async_callback(telemetry.stop)
 
             # Application state
             app.state.settings = settings

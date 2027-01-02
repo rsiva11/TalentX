@@ -24,3 +24,17 @@ class MonitoringSnapshot(BaseResponse):
     recent_guardrails: list[GuardrailEvent]
     mcp_enabled: bool
     mcp_email_enabled: bool
+
+
+class HistoricalRuntime(BaseResponse):
+    scope: str
+    started_at: str
+    counts: dict[str, int]
+    inference: dict[str, float]
+    recent_guardrails: list[GuardrailEvent]
+
+class HistoricalSnapshot(BaseResponse):
+    worker: str
+    captured_at: str
+    runtime: HistoricalRuntime
+    agents: list[AgentMetric]
