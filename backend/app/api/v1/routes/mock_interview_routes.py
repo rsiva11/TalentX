@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.agents.interview_assistant.schemas import (
     MockInterviewStart, MockInterviewAnswer, MockInterviewSession,
 )
+from app.agents.interview_assistant.practice_feedback import PracticeFeedback
 from app.controllers.mock_interview_controller import MockInterviewController
 from app.core.exceptions import BadRequestException, UnauthorizedException
 from app.schemas.response import SuccessResponse
@@ -37,6 +38,10 @@ async def start_mock_interview(body: MockInterviewStart, token: Token, control: 
 @router.get("/{session_id}", response_model=SuccessResponse[MockInterviewSession])
 async def get_mock_interview(session_id: str, token: Token, control: Control):
     return await control.get(token, oid(session_id))
+
+@router.get("/{session_id}/feedback", response_model=SuccessResponse[PracticeFeedback])
+async def get_practice_feedback(session_id: str, token: Token, control: Control):
+    return await control.feedback(token, oid(session_id))
 
 @router.get("/{session_id}/question/audio")
 async def hear_question(session_id: str, token: Token, control: Control):

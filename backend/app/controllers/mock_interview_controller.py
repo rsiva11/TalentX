@@ -22,6 +22,9 @@ class MockInterviewController:
             "Spoken answer transcribed and saved",
         )
 
+    async def feedback(self, token, session_id):
+        return success_response(await self.service.feedback(token, session_id))
+
     async def speak(self, token, session_id):
         return await self.service.speak(token, session_id)
 

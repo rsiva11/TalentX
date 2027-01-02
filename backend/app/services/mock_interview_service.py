@@ -1,5 +1,6 @@
 """Candidate authentication, turn ownership and private voice mock sessions."""
 from bson import ObjectId
+from app.agents.interview_assistant.practice_feedback import practice_feedback
 from app.agents.interview_assistant.schemas import MockInterviewSession, MockInterviewTurn
 from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
 from app.repositories.job_repository import JobRepository
@@ -43,6 +44,12 @@ class MockInterviewService:
         if record is None:
             raise NotFoundException("Mock interview not found")
         return session_view(record)
+
+    async def feedback(self, token, session_id):
+        view = await self.get(token, session_id)
+        if view.status != "completed":
+            raise ConflictException("Complete the practice session before requesting feedback")
+        return practice_feedback(view)
 
     async def speak(self, token, session_id):
         view = await self.get(token, session_id)

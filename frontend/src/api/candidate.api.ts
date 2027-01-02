@@ -10,6 +10,7 @@ export interface ATS {score:number;disclaimer:string;matched_skills:string[];mis
 export interface Career {job_title:string;coverage:number;notice:string;actions:{skill:string;priority:string;activity:string;evidence_of_progress:string}[]}
 export interface Recommendations {disclaimer:string;suggestions:{job_id:string;title:string;company_name:string;documented_coverage:number;skills_matched:string[]}[]}
 export interface MockSession {id:string;job_title:string;status:'active'|'completed';question:string|null;current_question:number|null;question_count:number;turns:{number:number;question:string;answer:string}[];notice:string}
+export interface PracticeFeedback {notice:string;turns:{number:number;question:string;word_count:number;suggestions:string[]}[]}
 export interface Ticket {ticket_id:string;subject:string;message:string;status:string;reply:string|null;resolution:string|null}
 const post=<T>(path:string,t:string,body:unknown)=>apiRequest<T>(path,t,{method:'POST',body:JSON.stringify(body)});
 const app=(a:string)=>'/applications/me/'+id(a);
@@ -29,6 +30,7 @@ export const candidateApi={
  career:(t:string,r:string,j:string)=>apiRequest<Career>('/candidates/career/jobs/'+id(j)+'/resumes/'+id(r)+'/plan',t),
  recommend:(t:string,r:string)=>apiRequest<Recommendations>('/candidates/job-intelligence/resumes/'+id(r)+'/recommendations',t),
  start:(t:string,j:string,question_count:number)=>post<MockSession>('/candidates/mock-interviews',t,{job_id:j,question_count}),
+ feedback:(t:string,s:string)=>apiRequest<PracticeFeedback>(mock(s)+'/feedback',t),
  session:(t:string,s:string)=>apiRequest<MockSession>(mock(s),t),
  answer:(t:string,s:string,answer:string)=>post<MockSession>(mock(s)+'/answer',t,{answer}),
  audio:(t:string,s:string,file:File)=>{const body=new FormData();body.append('file',file);return apiRequest<MockSession>(mock(s)+'/answer/audio',t,{method:'POST',body});},

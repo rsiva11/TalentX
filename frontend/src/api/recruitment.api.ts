@@ -8,6 +8,9 @@ export interface Preview extends Email {recipient:string;subject:string;body:str
 export interface Question {prompt:string;options:string[];correct_index:number;points:number}
 export interface ManagedAssessment extends Assessment {status:string;answer_key:number[]}
 export interface PublicAssessment extends Assessment {status:string}
+export interface EvidenceFinding {code:string;detail:string;source:'job'|'assessment'|'interview'|'system';reference_id:string|null}
+export interface EvaluatorReport {evaluator:string;status:string;findings:EvidenceFinding[]}
+export interface PanelReport {application_id:string;job_id:string;technical:EvaluatorReport;collaboration:EvaluatorReport;skeptical:EvaluatorReport;review_required:boolean;unresolved_questions:string[];moderator_summary:string;advisory_only:boolean}
 export interface Workflow {thread_id:string;status:string;report?:unknown;review?:unknown}
 const enc=encodeURIComponent;
 export function recruitmentApi(t:string,tenant:string){
@@ -34,7 +37,7 @@ export function recruitmentApi(t:string,tenant:string){
  draft:(body:{kind:string;application_id:string;resource_id:string|null;offer_text:string|null})=>write<Preview>('/recruitment-emails',body),
  approve:(id:string,content_hash:string)=>write<Email>('/recruitment-emails/'+enc(id)+'/approve',{content_hash}),
  cancelEmail:(id:string)=>write<Email>('/recruitment-emails/'+enc(id)+'/cancel'),
- panel:(application:string)=>get<unknown>('/applications/'+enc(application)+'/debate-panel'),
+ panel:(application:string)=>get<PanelReport>('/applications/'+enc(application)+'/debate-panel'),
  start:(application:string)=>write<Workflow>('/applications/'+enc(application)+'/workflows'),
  workflow:(id:string)=>get<Workflow>('/workflows/'+enc(id)),
  review:(id:string,approved:boolean,note:string)=>write<Workflow>('/workflows/'+enc(id)+'/review',{approved,note}),
