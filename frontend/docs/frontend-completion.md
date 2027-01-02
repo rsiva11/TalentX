@@ -10,7 +10,7 @@ Implementation is not production certification. All pages must pass live role-sp
 | 137–138 | Mock interview microphone, audio upload/playback, transcript and private non-scoring practice guidance wired; live validation pending |
 | 139–140 | Career plan, notifications and support wired |
 | 141 | HR dashboard current counts |
-| 142 | Job lifecycle and experience-based AI description editor with compensation fields and human-reviewed draft creation; ordinary job editor fields remain partial |
+| 142 | Job lifecycle and experience-based AI description editor with compensation fields and human-reviewed draft creation; ordinary job editor supports all existing job fields; clearing existing compensation remains unsupported |
 | 143 | Server-filtered applications, details and human status changes |
 | 144–145 | Structured HR debate evidence, source references and unresolved questions; candidate-only matching/audit APIs remain private; no ranking or demographic fairness certification |
 | 146–151 | Assessments, interview scheduling/feedback, evidence, independent hiring and email approvals wired |
@@ -19,7 +19,7 @@ Implementation is not production certification. All pages must pass live role-sp
 | 154 | Company application, platform approval/rejection and invitation activation |
 | 155–157 | Company profile, HR invitations and job lifecycle; full employee permission administration pending |
 | 158 | Current recruitment pipeline counts; historical analytics pending |
-| 159 | Recruiter membership directory and department labels; separate department lifecycle pending |
+| 159 | Recruiter membership directory and department catalogue create/edit/archive; referential membership integration pending |
 | 160 | Organization-scoped audit history wired |
 | 161 | Recruiter membership suspension/reactivation; broader organization settings and custom permissions pending |
 | 162 | Platform overview of available API observations |

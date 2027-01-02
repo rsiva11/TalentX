@@ -2,6 +2,8 @@
 
 from app.controllers.monitoring_controller import MonitoringController
 from app.services.monitoring_service import MonitoringService
+from app.controllers.department_controller import DepartmentController
+from app.services.department_service import DepartmentService
 from app.controllers.workforce_controller import WorkforceController
 from app.services.workforce_service import WorkforceService
 from app.controllers.recruitment_email_controller import RecruitmentEmailController
@@ -204,3 +206,7 @@ def provide_workforce_controller(db: MongoDBDependency) -> WorkforceController:
 
 def provide_monitoring_controller(db: MongoDBDependency) -> MonitoringController:
     return MonitoringController(MonitoringService(db))
+
+
+def provide_department_controller(db: MongoDBDependency) -> DepartmentController:
+    return DepartmentController(DepartmentService(db))

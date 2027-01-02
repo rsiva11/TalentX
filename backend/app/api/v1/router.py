@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from app.api.v1.routes.department_routes import router as department_router
 from app.api.v1.routes.monitoring_routes import router as monitoring_router 
 
 from app.api.v1.routes.workforce_routes import router as workforce_router
@@ -80,3 +81,5 @@ api_router.include_router(recruitment_email_router)
 api_router.include_router(workforce_router)
 
 api_router.include_router(monitoring_router)
+
+api_router.include_router(department_router)

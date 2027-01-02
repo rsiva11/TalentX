@@ -1,5 +1,5 @@
 import {apiRequest} from './client';
-export interface StaffJob {id:string;title:string;status:string;location:string;employment_type:string;work_mode:string;description:string}
+export interface StaffJob {id:string;title:string;status:string;location:string;employment_type:string;work_mode:string;description:string;required_skills:string[];experience_min_years:number;experience_max_years:number|null;salary_lpa_min:number|null;salary_lpa_max:number|null}
 export interface Jobs {jobs:StaffJob[];total:number}
 export interface Application {id:string;job_title:string;status:string;submitted_at:string}
 export interface Applications {applications:Application[];total:number}
